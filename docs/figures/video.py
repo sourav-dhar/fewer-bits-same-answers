@@ -191,7 +191,10 @@ def scene_corrections(t: Typesetter, s: float, cards: dict) -> str:
     items = [
         ("The gate said SHIP with no scores at all.", "Now: no evidence, no release."),
         ("Memory could not be compared.", "Now: one pinned cache for both models."),
-        ('"First 2000 rows" skipped maths and physics.', "Now: a random sample across all subjects."),
+        (
+            '"First 2000 rows" skipped maths and physics.',
+            "Now: a random sample across all subjects.",
+        ),
         ("Stages shared one process.", "Now: each one starts clean."),
     ]
     for i, (before, after) in enumerate(items):
