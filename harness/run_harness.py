@@ -52,6 +52,9 @@ def main() -> int:
     parser.add_argument("--input-len", type=int, default=512)
     parser.add_argument("--output-len", type=int, default=256)
     parser.add_argument("--tp", type=int, default=1, help="tensor parallel size")
+    parser.add_argument(
+        "--kv-cache-gb", type=float, default=4.0, help="KV cache size; 0 lets vLLM preallocate"
+    )
     parser.add_argument("--out", default=None, help="optional path to write the JSON")
     args = parser.parse_args()
 
@@ -70,6 +73,7 @@ def main() -> int:
         num_prompts=args.num_prompts,
         input_len=args.input_len,
         output_len=args.output_len,
+        kv_cache_gb=args.kv_cache_gb or None,
     )
     print(
         f"Benchmarking {args.checkpoint} at "
@@ -107,6 +111,7 @@ def main() -> int:
             "num_prompts": profile.num_prompts,
             "input_len": profile.input_len,
             "output_len": profile.output_len,
+            "kv_cache_gb": profile.kv_cache_gb,
         },
         "throughput_tok_s": {"value": result.tokens_per_second, "kind": "measured"},
         "peak_vram_gb": {

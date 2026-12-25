@@ -16,9 +16,10 @@ job at a time, so we do not pretend to fan candidates out in parallel on a singl
 
 from __future__ import annotations
 
+import os
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +73,19 @@ def _host_block(gpu: hardware.GpuInfo | None) -> dict[str, Any]:
         "compute_capability": gpu.cc_str,
         "supports_fp8": gpu.supports_fp8,
         "supports_nvfp4": gpu.supports_nvfp4,
+    }
+
+
+def _provenance(
+    model: ModelSpec, recipe: RecipeSpec, profile: bench.BenchmarkProfile
+) -> dict[str, Any]:
+    """What is needed to repeat the run that produced a card."""
+
+    return {
+        "git_sha": os.environ.get("QGATE_GIT_SHA", "unknown"),
+        "hf_id": model.hf_id,
+        "calibration_samples": recipe.calibration.num_samples,
+        "benchmark": asdict(profile),
     }
 
 
@@ -357,6 +371,7 @@ def run_gate(
         except StageError as error:
             print(error)
             card = _failed_card(model, recipe, registry, gpu, limit_override, error)
+        card["run"] = _provenance(model, recipe, profile or bench.BenchmarkProfile())
         scorecards.append(card)
         if on_scorecard is not None:
             on_scorecard(card)

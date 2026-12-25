@@ -41,3 +41,5 @@ results/*
 .coverage
 coverage.xml
 htmlcov/
+!results/measured/
+!results/measured/*

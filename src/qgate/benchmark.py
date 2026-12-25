@@ -12,6 +12,7 @@ around it, do not require a GPU or the vLLM install.
 
 from __future__ import annotations
 
+import statistics
 import time
 from dataclasses import dataclass
 
@@ -29,7 +30,9 @@ class BenchmarkProfile:
     seed: int = 0
     # The KV cache is pinned to the same size for baseline and candidate, so the
     # difference in device memory comes from the model, not from vLLM's preallocation.
-    kv_cache_gb: float = 4.0
+    kv_cache_gb: float | None = 4.0
+    # The timed run is repeated and the median rate is reported.
+    repeats: int = 3
 
     def total_output_tokens(self) -> int:
         return self.num_prompts * self.output_len
@@ -78,18 +81,20 @@ def engine_kwargs(
 ) -> dict:
     """Build the vLLM engine arguments for one benchmark run."""
 
-    return dict(
+    kwargs = dict(
         model=checkpoint,
         tensor_parallel_size=tensor_parallel_size,
         # Ignored by vLLM once kv_cache_memory_bytes is set.
         gpu_memory_utilization=gpu_memory_utilization,
-        kv_cache_memory_bytes=int(profile.kv_cache_gb * 1024**3),
         # Warm-up prompts are reused in the timed run; a cache hit would inflate tok/s.
         enable_prefix_caching=False,
         max_model_len=max_model_len,
         quantization=quantization,
         seed=profile.seed,
     )
+    if profile.kv_cache_gb:
+        kwargs["kv_cache_memory_bytes"] = int(profile.kv_cache_gb * 1024**3)
+    return kwargs
 
 
 def run_benchmark(
@@ -150,19 +155,25 @@ def run_benchmark(
     if profile.warmup_prompts > 0:
         llm.generate(prompts[: profile.warmup_prompts], sampling, use_tqdm=False)
 
+    rates: list[float] = []
+    total_out, wall = 0, 0.0
     with PeakVRAMSampler(device_index=device_index) as sampler:
-        start = time.perf_counter()
-        outputs = llm.generate(prompts, sampling, use_tqdm=False)
-        wall = time.perf_counter() - start
+        for _ in range(max(1, profile.repeats)):
+            start = time.perf_counter()
+            outputs = llm.generate(prompts, sampling, use_tqdm=False)
+            elapsed = time.perf_counter() - start
+            produced = sum(len(o.outputs[0].token_ids) for o in outputs)
+            expected = len(prompts) * profile.output_len
+            if produced != expected:
+                raise RuntimeError(
+                    f"engine produced {produced} tokens, expected {expected}: "
+                    "the request profile was not honoured"
+                )
+            rates.append(produced / elapsed if elapsed > 0 else 0.0)
+            total_out += produced
+            wall += elapsed
 
-    total_out = sum(len(o.outputs[0].token_ids) for o in outputs)
-    expected = len(prompts) * profile.output_len
-    if total_out != expected:
-        raise RuntimeError(
-            f"engine produced {total_out} tokens, expected {expected}: "
-            "the request profile was not honoured"
-        )
-    tok_s = total_out / wall if wall > 0 else 0.0
+    tok_s = statistics.median(rates)
     reading: VRAMReading = sampler.reading
 
     return BenchmarkResult(
