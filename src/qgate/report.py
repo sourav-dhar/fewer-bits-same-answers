@@ -70,6 +70,8 @@ class CandidateInputs:
     paired: dict[str, dict[str, Any]] | None = None
     # task id -> documents actually scored
     n_docs: dict[str, int] | None = None
+    # task id -> percent of answers the full model changed between two runs of itself
+    noise: dict[str, float] | None = None
 
 
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
@@ -107,6 +109,8 @@ def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
             entry["paired"] = inp.paired[task.id]
         if inp.n_docs and task.id in inp.n_docs:
             entry["n_docs"] = inp.n_docs[task.id]
+        if inp.noise and task.id in inp.noise:
+            entry["noise_flip_rate"] = inp.noise[task.id]
         tasks_block.append(entry)
 
     def eff_row(baseline: float | None, quant: float | None, ratio_hi_is_good: bool):

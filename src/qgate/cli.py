@@ -18,7 +18,10 @@ block.
 from __future__ import annotations
 
 import argparse
+import gzip
+import json
 from dataclasses import replace
+from pathlib import Path
 
 from . import hardware
 from .benchmark import BenchmarkProfile
@@ -71,6 +74,11 @@ def main() -> int:
         default=None,
         help="override every recipe's calibration sample count",
     )
+    parser.add_argument(
+        "--noise-floor",
+        action="store_true",
+        help="score the full model twice to see how often it disagrees with itself",
+    )
     parser.add_argument("--work-dir", default=None, help="where to write intermediate checkpoints")
     parser.add_argument("--schema", default="results/scorecard.schema.json")
     args = parser.parse_args()
@@ -97,6 +105,12 @@ def main() -> int:
         print(to_markdown(card))
         print(f"\nwrote {paths['json']}", flush=True)
 
+    def keep_outcomes(name: str, outcomes: dict) -> None:
+        # Per-question (score, answer) pairs, so a result can be audited without a rerun.
+        path = Path(args.results) / f"{args.model}-{name}.outcomes.json.gz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(gzip.compress(json.dumps(outcomes, sort_keys=True).encode(), mtime=0))
+
     scorecards = run_gate(
         model_key=args.model,
         recipe_names=recipe_names,
@@ -107,6 +121,8 @@ def main() -> int:
         profile=profile,
         tensor_parallel_size=args.tp,
         on_scorecard=emit,
+        on_outcomes=keep_outcomes,
+        noise_floor=args.noise_floor,
     )
 
     blocks = sum(card["verdict"]["decision"] == "BLOCK" for card in scorecards)

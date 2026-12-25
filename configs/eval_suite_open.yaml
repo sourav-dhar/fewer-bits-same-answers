@@ -4,12 +4,14 @@
 # behind a terms acceptance. Sample limits are larger, because one question in 500 moves a
 # score by 0.2 points and the gate's line is 1 point.
 #
-# lm-eval takes the first N documents of each task, so scores on a limited task are not
-# the full-benchmark score. Baseline and candidate always see the same documents.
+# A limited task scores a seeded random sample of its documents (per subject for MMLU), so
+# scores are estimates of the full-benchmark score, not the full score. Baseline and
+# candidate always see the same documents.
 
 suite:
   name: gate-open-v1
   default_limit: 2000
+  sample_seed: 1234
 
 tasks:
   - { id: gsm8k, metric: "exact_match,strict-match", num_fewshot: 5, class: reasoning, limit: 1319 }
