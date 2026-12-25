@@ -1,0 +1,127 @@
+"""Run the evaluation suite on a checkpoint with lm-evaluation-harness.
+
+The accuracy side of the gate. We instantiate one vLLM-backed model in lm-eval and run
+each task with its own few-shot count and sample limit, then read the metric named for
+that task in ``configs/eval_suite.yaml``. Tasks that share a few-shot count and limit are
+run in one call so the model is not reloaded between them.
+
+Scores are returned in percentage points (0 to 100), which is what the gate compares
+against its point-based thresholds.
+
+lm_eval and vLLM are imported inside the function; the config layer imports this module
+without them.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+from .registry import EvalSuite, EvalTask
+
+
+@dataclass
+class EvalScores:
+    """Per-task scores from one evaluation run."""
+
+    # task id -> score in percentage points (0..100)
+    scores: dict[str, float] = field(default_factory=dict)
+    # task id -> the metric key that produced the score
+    metrics: dict[str, str] = field(default_factory=dict)
+    # task id -> number of documents evaluated
+    n_docs: dict[str, int] = field(default_factory=dict)
+    harness_version: str = ""
+
+
+def _pick_metric(task_result: dict, metric_spec: str) -> tuple[str, float]:
+    """Return (metric_key, value) for a task, given the metric spec from the suite.
+
+    lm-eval keys look like ``acc,none`` or ``exact_match,strict-match``. The suite may
+    name either the bare metric (``acc``) or the full key (``exact_match,strict-match``).
+    We try the full spec first, then the bare metric with any filter.
+    """
+
+    if metric_spec in task_result:
+        return metric_spec, float(task_result[metric_spec])
+
+    bare = metric_spec.split(",")[0]
+    # Prefer an exact "<bare>,none", then any key starting with the bare metric.
+    if f"{bare},none" in task_result:
+        return f"{bare},none", float(task_result[f"{bare},none"])
+    for key, value in task_result.items():
+        if key.startswith(f"{bare},") and not key.startswith(f"{bare}_stderr"):
+            return key, float(value)
+    raise KeyError(
+        f"metric {metric_spec!r} not found; available: {sorted(task_result)}"
+    )
+
+
+def evaluate_checkpoint(
+    checkpoint: str,
+    suite: EvalSuite,
+    tasks: list[EvalTask] | None = None,
+    tensor_parallel_size: int = 1,
+    gpu_memory_utilization: float = 0.9,
+    max_model_len: int = 4096,
+    limit_override: int | None = None,
+    batch_size: str | int = "auto",
+) -> EvalScores:
+    """Evaluate ``checkpoint`` on the suite and return per-task scores.
+
+    Parameters
+    ----------
+    checkpoint:
+        Hugging Face id or local path to the checkpoint to score.
+    suite:
+        The full suite, for defaults and metric lookup.
+    tasks:
+        Subset of tasks to run. Defaults to every task in the suite.
+    limit_override:
+        If set, caps every task at this many documents, overriding per-task limits. Used
+        by the smoke path to run a 50-sample gate. The scorecard records the limit used.
+    """
+
+    import lm_eval
+    from lm_eval.models.vllm_causallms import VLLM
+
+    tasks = list(tasks if tasks is not None else suite.tasks)
+
+    lm = VLLM(
+        pretrained=checkpoint,
+        tensor_parallel_size=tensor_parallel_size,
+        gpu_memory_utilization=gpu_memory_utilization,
+        max_model_len=max_model_len,
+        dtype="auto",
+        batch_size=batch_size,
+    )
+
+    out = EvalScores(harness_version=getattr(lm_eval, "__version__", "unknown"))
+
+    # Group tasks that share (num_fewshot, limit) so the harness runs them together.
+    groups: dict[tuple[int, int | None], list[EvalTask]] = defaultdict(list)
+    for t in tasks:
+        limit = limit_override if limit_override is not None else t.limit
+        groups[(t.num_fewshot, limit)].append(t)
+
+    for (num_fewshot, limit), group in groups.items():
+        result = lm_eval.simple_evaluate(
+            model=lm,
+            tasks=[t.id for t in group],
+            num_fewshot=num_fewshot,
+            limit=limit,
+            batch_size=batch_size,
+            bootstrap_iters=0,
+        )
+        results = result.get("results", {})
+        counts = result.get("n-samples", {})
+        for t in group:
+            if t.id not in results:
+                raise KeyError(f"task {t.id!r} missing from lm-eval results")
+            metric_key, value = _pick_metric(results[t.id], t.metric)
+            # lm-eval reports accuracy in 0..1; the gate works in points.
+            out.scores[t.id] = value * 100.0
+            out.metrics[t.id] = metric_key
+            n = counts.get(t.id, {})
+            out.n_docs[t.id] = int(n.get("effective", n.get("original", limit or 0)))
+
+    return out

@@ -1,0 +1,25 @@
+# FP8 W8A8 recipe (llm-compressor).
+#
+# Weight-and-activation FP8, per-tensor symmetric, static activation scales calibrated
+# on UltraChat. FP8 roughly halves memory and can roughly double throughput versus
+# 16-bit at a small accuracy cost. Needs compute capability 8.9 or higher (Ada, Hopper,
+# Blackwell). See FACTS.md section 2.
+#
+# qgate reads this simple schema and builds the matching llm-compressor modifier. The
+# resulting checkpoint is a compressed-tensors format that vLLM loads directly.
+
+name: fp8_w8a8
+label: FP8 W8A8 (static, per-tensor)
+method: quantization          # quantization | gptq | awq
+scheme: FP8                   # static FP8; calibrated activation scales
+targets: [Linear]
+ignore: [lm_head]
+group_size: null
+calibration:
+  dataset: ultrachat_200k
+  num_samples: 512
+  max_seq_length: 2048
+requires_blackwell: false
+expected: >
+  Sub-1-point accuracy cost with a large throughput and VRAM win. Compared against the
+  published Llama-3.1-405B-FP8-dynamic recovery of 99.91 percent (FACTS.md section 5).

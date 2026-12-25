@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vizuara.ai/schemas/quantization-accuracy-gate/scorecard-1.0.json",
+  "title": "Quantization accuracy-gate scorecard",
+  "description": "One object per candidate. Every numeric cell carries a kind label so a reader never mistakes a published reference for this run's measurement.",
+  "type": "object",
+  "required": ["schema_version", "candidate", "model", "accuracy", "efficiency", "verdict"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string" },
+    "candidate": { "type": "string" },
+    "model": { "type": "string" },
+    "generated_at": { "type": "string" },
+    "synthetic": {
+      "type": "boolean",
+      "description": "True only for an illustrative card. Real runs omit this or set it false."
+    },
+    "note": { "type": "string" },
+    "stack": {
+      "type": "object",
+      "description": "Resolved versions of the stack that produced this card.",
+      "additionalProperties": { "type": "string" }
+    },
+    "host": {
+      "type": "object",
+      "description": "The detected GPU and its format support.",
+      "additionalProperties": true
+    },
+    "eval_suite": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "limit": { "type": ["integer", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "accuracy": {
+      "type": "object",
+      "required": ["tasks"],
+      "additionalProperties": false,
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["task", "class", "baseline", "quant"],
+            "additionalProperties": false,
+            "properties": {
+              "task": { "type": "string" },
+              "class": { "enum": ["reasoning", "general"] },
+              "metric": { "type": "string" },
+              "baseline": { "$ref": "#/$defs/cell" },
+              "quant": { "$ref": "#/$defs/cell" },
+              "delta": { "type": ["number", "null"] }
+            }
+          }
+        },
+        "average_drop": { "type": ["number", "null"] }
+      }
+    },
+    "efficiency": {
+      "type": "object",
+      "required": ["throughput_tok_s", "peak_vram_gb", "cost_per_1m_tokens_usd"],
+      "additionalProperties": false,
+      "properties": {
+        "throughput_tok_s": { "$ref": "#/$defs/effRow" },
+        "peak_vram_gb": { "$ref": "#/$defs/effRow" },
+        "cost_per_1m_tokens_usd": { "$ref": "#/$defs/effRow" }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["decision"],
+      "additionalProperties": false,
+      "properties": {
+        "decision": { "enum": ["SHIP", "BLOCK", "UNSUPPORTED"] },
+        "binding_constraint": { "type": "string" },
+        "accuracy_pass": { "type": "boolean" },
+        "throughput_pass": { "type": "boolean" },
+        "vram_pass": { "type": "boolean" },
+        "failures": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "value", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/cell" },
+          "unit": { "type": "string" },
+          "source": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cell": {
+      "type": "object",
+      "description": "A single value plus the label that says what kind of number it is.",
+      "required": ["value", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "kind": { "enum": ["measured", "reference", "unsupported", "policy", "not_measured", "synthetic"] }
+      }
+    },
+    "effRow": {
+      "type": "object",
+      "required": ["baseline", "quant", "ratio"],
+      "additionalProperties": false,
+      "properties": {
+        "baseline": { "$ref": "#/$defs/cell" },
+        "quant": { "$ref": "#/$defs/cell" },
+        "ratio": { "type": ["number", "null"] }
+      }
+    }
+  }
+}

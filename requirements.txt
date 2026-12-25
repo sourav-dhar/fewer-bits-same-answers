@@ -1,0 +1,31 @@
+# Exact pins for a reproducible gate run on a CUDA host.
+#
+# qgate writes the resolved versions of llmcompressor, vllm, lm-eval, torch, transformers,
+# and the CUDA driver into every scorecard header, so a result is always traceable to the
+# stack that produced it. If you bump a pin here, the scorecard records the new version.
+#
+# The versions below are a coherent, known-good set from the 2025-2026 line. Treat them as
+# a starting lockfile: resolve against your CUDA version, then re-pin. On a non-GPU machine
+# you only need the config layer (pyyaml, jsonschema, numpy) plus pytest to run the tests.
+
+# --- config / gate / report / tests (no GPU needed) ---
+pyyaml==6.0.2
+jsonschema==4.23.0
+numpy==2.1.3
+pytest==8.3.4
+
+# --- GPU stack (install on a CUDA host) ---
+torch==2.6.0
+transformers==4.51.3
+datasets==3.5.0
+accelerate==1.4.0
+llmcompressor==0.5.1
+compressed-tensors==0.9.4
+vllm==0.8.5
+lm-eval==0.4.8
+
+# --- NVFP4 / Blackwell (install only on a Blackwell host) ---
+# ModelOpt provides the NVFP4 PTQ path. tensorrt-llm is installed from NVIDIA's package
+# index, not PyPI; see the README "Reproduce" section for the exact command.
+nvidia-modelopt==0.27.0
+# tensorrt-llm==0.18.0   # from https://pypi.nvidia.com ; Blackwell / CUDA specific

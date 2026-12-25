@@ -1,0 +1,69 @@
+# Model registry.
+#
+# Every entry names a Hugging Face id, the parameter facts we are allowed to state,
+# and the host class the model needs. Parameter counts and any benchmark numbers are
+# carried with their attribution, exactly as pinned in FACTS.md. Third-party figures
+# are labelled `source: third-party`; vendor figures are labelled `source: vendor`.
+#
+# The gate logic is identical for every model. `default: true` marks the model a
+# student can run the full gate on with a single modern GPU.
+
+models:
+  llama-4-scout:
+    hf_id: meta-llama/Llama-4-Scout-17B-16E-Instruct
+    kind: moe
+    default: true
+    params:
+      active: "17B"
+      experts: 16
+      total: "109B"
+      context_window: "10M tokens"
+      source: vendor            # ai.meta.com/blog/llama-4-multimodal-intelligence
+    host_class: single-gpu-large
+    notes: >
+      Recommended default for a single-node run. 17B active parameters keep the
+      forward pass affordable while the 109B total exercises MoE quantization paths.
+
+  llama-4-maverick:
+    hf_id: meta-llama/Llama-4-Maverick-17B-128E-Instruct
+    kind: moe
+    default: false
+    params:
+      active: "17B"
+      experts: 128
+      total: "400B"
+      context_window: "1M tokens"
+      source: vendor            # ai.meta.com/blog/llama-4-multimodal-intelligence
+    host_class: multi-gpu
+    notes: Larger MoE. Needs a multi-GPU or large-VRAM host.
+
+  llama-3.1-8b:
+    hf_id: meta-llama/Llama-3.1-8B-Instruct
+    kind: dense
+    default: true
+    params:
+      total: "8B"
+      source: vendor
+    host_class: single-gpu
+    notes: >
+      Dense reference family. Llama-3.1 is the family with published FP8 and NVFP4
+      accuracy-recovery figures (see FACTS.md section 5), so a run on this model can
+      be compared against a cited reference row rather than measured in a vacuum.
+
+  glm-4.6:
+    hf_id: zai-org/GLM-4.6
+    kind: moe
+    default: false
+    params:
+      # Z.ai has not published a parameter count. The figures below are reported by
+      # third-party aggregators and must be attributed to them, never to the model card.
+      total: "~357B (third-party aggregators)"
+      active: "~32B (third-party aggregators)"
+      experts: "~160, 8 active (third-party aggregators)"
+      context_window: "200K tokens"       # official Z.ai docs
+      max_output: "128K tokens"            # official Z.ai docs
+      source: third-party
+    host_class: multi-gpu
+    notes: >
+      Primary large model. Multi-GPU / large-VRAM host required. Run the same recipes
+      here once the hardware is available; the gate does not change.

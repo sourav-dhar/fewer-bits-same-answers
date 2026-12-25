@@ -1,0 +1,28 @@
+# NVFP4 recipe (llm-compressor / ModelOpt path). Blackwell only.
+#
+# 4-bit element format E2M1, values in roughly -6 to 6. Two-level scaling: each 16-value
+# micro-block gets an FP8 E4M3 scale, and a single FP32 scale is applied per tensor,
+# for an effective ~4.5 bits per value. The finer 16-value block (versus MXFP4's 32) is
+# the reason for its better accuracy at the same bit width. Runs on Blackwell
+# 5th-generation Tensor Cores. See FACTS.md section 2.
+#
+# `requires_blackwell: true` means the harness marks this candidate `unsupported` on a
+# non-Blackwell GPU, rather than failing it. Its accuracy and efficiency numbers are a
+# "measure on your B200" row, produced by the harness, never quoted.
+
+name: nvfp4
+label: NVFP4 (E2M1, 16-value blocks, E4M3 block scale)
+method: quantization
+scheme: NVFP4
+targets: [Linear]
+ignore: [lm_head]
+group_size: 16                # 16-value micro-block
+calibration:
+  dataset: ultrachat_200k
+  num_samples: 512
+  max_seq_length: 2048
+requires_blackwell: true
+expected: >
+  Expected to land near FP8 (the reference in FACTS.md section 5 puts NVFP4 within about
+  one point of FP8 on DeepSeek-R1-0528), but this is a measure-on-your-Blackwell-GPU row.
+  Do not quote the reference as this project's result.

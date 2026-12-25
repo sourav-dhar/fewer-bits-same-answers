@@ -1,0 +1,28 @@
+# The gate contract.
+#
+# These are policy defaults, not measurements. They are the line a student draws for
+# their own risk tolerance. FACTS.md section 6 explains why about one point is a
+# defensible accuracy line for FP8 and NVFP4, and why 4-bit weight-only on a hard
+# reasoning task can breach it.
+#
+# A quant ships only if the accuracy gate passes AND both efficiency gates pass.
+# Otherwise it is blocked, and the report names the failing task and the measured drop.
+
+accuracy:
+  # A "drop" is baseline_score minus quant_score, in percentage points. Positive means
+  # the quant is worse. A quant is blocked if any drop below exceeds its threshold.
+  overall_average_drop_max: 1.0     # mean drop across all tasks
+  reasoning_task_drop_max: 1.0      # each task with class: reasoning
+  general_task_drop_max: 2.0        # each task with class: general
+
+efficiency:
+  # Ratios are baseline-relative. Throughput ratio is quant_tok_s / baseline_tok_s.
+  # VRAM ratio is baseline_peak_vram / quant_peak_vram (higher means the quant uses less).
+  min_throughput_ratio: 1.3
+  min_vram_ratio: 1.3
+
+decision:
+  # SHIP requires accuracy_pass AND throughput_pass AND vram_pass.
+  # A candidate whose format is unsupported on the detected GPU (for example NVFP4 on a
+  # non-Blackwell host) is reported as UNSUPPORTED, not BLOCK.
+  require_all: true

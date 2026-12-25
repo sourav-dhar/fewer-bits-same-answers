@@ -1,0 +1,77 @@
+# The evaluation suite for the gate.
+#
+# Each task names the lm-evaluation-harness task id, the metric the gate reads, the
+# few-shot count, and a per-task sample limit that keeps a gate pass fast. `class`
+# is `reasoning` or `general`; the gate applies a tighter accuracy threshold to
+# reasoning tasks, because a quant can hold general accuracy while it loses hard
+# reasoning (FACTS.md section 5, "Quantization Meets Reasoning").
+#
+# `limit` caps the number of documents per task. A full run sets limit to null.
+# The scorecard records the limit that produced it, so a fast gate is never mistaken
+# for a full evaluation.
+
+suite:
+  name: gate-default-v1
+  # A fast gate samples each task; raise or set to null for a full run.
+  default_limit: 500
+
+tasks:
+  - id: gsm8k
+    metric: exact_match,strict-match
+    num_fewshot: 5
+    class: reasoning
+    limit: 500
+    note: >
+      Final-answer arithmetic. Comparatively resilient to 4-bit (about 84 to 87
+      percent retention in the reference), so it cannot be the only reasoning task.
+
+  - id: mmlu
+    metric: acc
+    num_fewshot: 5
+    class: general
+    limit: 1000
+    note: 57-subject knowledge. General task; wider drop tolerance.
+
+  - id: leaderboard_mmlu_pro
+    metric: acc
+    num_fewshot: 5
+    class: reasoning
+    limit: 500
+    note: >
+      Harder, 10-way MMLU-Pro. This is the reasoning task that a 4-bit weight-only
+      quant is most likely to breach; keep it in every gate.
+
+  - id: gpqa_main_zeroshot
+    metric: acc
+    num_fewshot: 0
+    class: reasoning
+    limit: 448
+    note: Graduate-level science questions. Hard reasoning, small set.
+
+  - id: arc_challenge
+    metric: acc_norm
+    num_fewshot: 25
+    class: general
+    limit: 500
+    note: Grade-school science reasoning, multiple choice.
+
+  - id: winogrande
+    metric: acc
+    num_fewshot: 5
+    class: general
+    limit: 500
+    note: Commonsense coreference. General task.
+
+  - id: hellaswag
+    metric: acc_norm
+    num_fewshot: 10
+    class: general
+    limit: 500
+    note: Sentence-completion commonsense. General task.
+
+  - id: truthfulqa_mc2
+    metric: acc
+    num_fewshot: 0
+    class: general
+    limit: 500
+    note: Truthfulness under adversarial prompts. General task.

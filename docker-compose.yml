@@ -1,0 +1,34 @@
+# Run the gate in a container on a GPU host.
+#
+#   docker compose run --rm gate \
+#     python scripts/run_gate.py --model llama-4-scout \
+#       --recipes fp8_w8a8,int4_awq_w4a16,int4_gptq_w4a16 --limit 500
+#
+# Secrets come from .env at run time (HF_TOKEN, the GPU rate). Nothing is committed.
+# The Hugging Face cache and the results directory are mounted so downloads and scorecards
+# survive across runs.
+
+services:
+  gate:
+    build: .
+    image: qgate:latest
+    env_file:
+      - .env
+    environment:
+      - HF_HOME=/root/.cache/huggingface
+    volumes:
+      - ./results:/app/results
+      - hf-cache:/root/.cache/huggingface
+    # Needs the NVIDIA Container Toolkit on the host.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Default command proves the wiring; override on the command line for a full run.
+    command: ["python", "scripts/smoke_test.py"]
+
+volumes:
+  hf-cache:

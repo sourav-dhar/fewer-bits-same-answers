@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qgate"
+version = "0.1.0"
+description = "A quantization pipeline (FP8, INT4-AWQ, INT4-GPTQ, NVFP4) with an accuracy gate."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Vizuara AI Labs" }]
+keywords = ["quantization", "fp8", "nvfp4", "awq", "gptq", "vllm", "lm-eval", "inference"]
+
+# The core dependencies needed to run the config, gate, cost, and report layers, and to
+# drive quantization / evaluation / benchmarking on a GPU host. Exact versions are pinned
+# in requirements.txt; the ranges here keep a source install resolvable. qgate prints the
+# resolved versions into every scorecard header, so a result is traceable to its stack.
+dependencies = [
+  "pyyaml>=6.0",
+  "jsonschema>=4.20",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# The GPU stack. Install on a CUDA host; the config, gate, cost, and report layers and
+# their tests do not need these.
+gpu = [
+  "torch>=2.6,<2.8",
+  "transformers>=4.51,<4.57",
+  "datasets>=3.3",
+  "llmcompressor>=0.5,<0.8",
+  "compressed-tensors>=0.9",
+  "vllm>=0.8,<0.12",
+  "lm-eval>=0.4.8,<0.5",
+]
+# NVFP4 on Blackwell also wants the NVIDIA toolchain. These wheels come from NVIDIA's
+# package index and are Blackwell / CUDA specific; install them only on a Blackwell host.
+blackwell = [
+  "nvidia-modelopt>=0.23",
+  # tensorrt-llm is installed from NVIDIA's index; see README for the exact command.
+]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+qgate-gate = "scripts.run_gate:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

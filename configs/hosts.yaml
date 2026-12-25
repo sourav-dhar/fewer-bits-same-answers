@@ -1,0 +1,54 @@
+# Hardware table.
+#
+# FLOPs, HBM, and bandwidth are vendor / datasheet figures, carried with the source in
+# FACTS.md section 3. `dollars_per_hour` is a placeholder a student sets to their own
+# cloud's rate; the cost module never ships a dollar figure we did not compute from a
+# measured tokens/sec and this rate.
+#
+# `fp8` and `fp4` mark hardware support for those Tensor Core formats. NVFP4 kernels
+# need Blackwell (compute capability 10.0 or higher); FP8 needs 8.9 or higher.
+
+hosts:
+  h100-sxm:
+    label: NVIDIA H100 SXM (Hopper)
+    compute_capability: "9.0"
+    fp8: true
+    fp4: false
+    tflops_fp8_dense: 1979
+    tflops_fp8_sparse: 3958
+    tflops_fp4_dense: null          # no native FP4 on Hopper
+    hbm_gb: 80
+    hbm_type: HBM3
+    bandwidth_tb_s: 3.35
+    dollars_per_hour: null          # set to your cloud rate, e.g. 2.50
+    note: FP8 baseline host. Reference-only throughput points live in FACTS.md, not here.
+
+  b200:
+    label: NVIDIA B200 (Blackwell), per GPU
+    compute_capability: "10.0"
+    fp8: true
+    fp4: true
+    pflops_fp4_dense: 9
+    pflops_fp4_sparse: 18
+    pflops_fp8_dense: 4.5
+    pflops_fp8_sparse: 9
+    hbm_gb: 180
+    hbm_type: HBM3e
+    bandwidth_tb_s: 7.7             # vendor cites ~7.7 to 8 TB/s
+    dollars_per_hour: null
+    note: FP4 / NVFP4 host. NVFP4 rows are measured here, never quoted.
+
+  dgx-b200:
+    label: NVIDIA DGX B200 (8-GPU system)
+    compute_capability: "10.0"
+    fp8: true
+    fp4: true
+    pflops_fp4_dense: 72
+    pflops_fp4_sparse: 144
+    pflops_fp8_dense: 36
+    pflops_fp8_sparse: 72
+    hbm_gb: 1440                    # 180 GB x 8
+    hbm_type: HBM3e
+    bandwidth_tb_s: 64             # aggregate
+    dollars_per_hour: null
+    note: Aggregate system view for the multi-GPU large models.

@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "candidate": "fp8_w8a8",
+  "model": "synthetic-demo (illustrative, not a real run)",
+  "generated_at": "1970-01-01T00:00:00+00:00",
+  "synthetic": true,
+  "note": "Illustrative card. Every numeric cell is tagged kind:synthetic. These are placeholders that show the shape of a real FP8 scorecard, not measurements. Replace them by running scripts/run_gate.py on your hardware; a real run tags cells kind:measured.",
+  "stack": {
+    "llmcompressor": "0.0.0-synthetic",
+    "vllm": "0.0.0-synthetic",
+    "lm_eval": "0.0.0-synthetic",
+    "torch": "0.0.0-synthetic",
+    "cuda_driver": "synthetic"
+  },
+  "host": {
+    "detected": "synthetic host (no measurement)",
+    "compute_capability": "0.0",
+    "supports_fp8": true,
+    "supports_nvfp4": false
+  },
+  "eval_suite": { "name": "gate-default-v1", "limit": 500 },
+  "accuracy": {
+    "tasks": [
+      { "task": "gsm8k", "class": "reasoning", "metric": "exact_match,strict-match", "baseline": { "value": 0.0, "kind": "synthetic" }, "quant": { "value": 0.0, "kind": "synthetic" }, "delta": 0.0 },
+      { "task": "leaderboard_mmlu_pro", "class": "reasoning", "metric": "acc,none", "baseline": { "value": 0.0, "kind": "synthetic" }, "quant": { "value": 0.0, "kind": "synthetic" }, "delta": 0.0 },
+      { "task": "gpqa_main_zeroshot", "class": "reasoning", "metric": "acc,none", "baseline": { "value": 0.0, "kind": "synthetic" }, "quant": { "value": 0.0, "kind": "synthetic" }, "delta": 0.0 },
+      { "task": "mmlu", "class": "general", "metric": "acc,none", "baseline": { "value": 0.0, "kind": "synthetic" }, "quant": { "value": 0.0, "kind": "synthetic" }, "delta": 0.0 }
+    ],
+    "average_drop": 0.0
+  },
+  "efficiency": {
+    "throughput_tok_s": { "baseline": { "value": null, "kind": "not_measured" }, "quant": { "value": null, "kind": "not_measured" }, "ratio": null },
+    "peak_vram_gb": { "baseline": { "value": null, "kind": "not_measured" }, "quant": { "value": null, "kind": "not_measured" }, "ratio": null },
+    "cost_per_1m_tokens_usd": { "baseline": { "value": null, "kind": "not_measured" }, "quant": { "value": null, "kind": "not_measured" }, "ratio": null }
+  },
+  "verdict": {
+    "decision": "BLOCK",
+    "binding_constraint": "throughput not measured (illustrative card; run the harness)",
+    "accuracy_pass": true,
+    "throughput_pass": false,
+    "vram_pass": false,
+    "failures": ["throughput not measured", "VRAM not measured"]
+  },
+  "references": [
+    {
+      "label": "Llama-3.1-405B-Instruct-FP8-dynamic OpenLLM avg recovery",
+      "value": { "value": 99.91, "kind": "reference" },
+      "unit": "percent of BF16",
+      "source": "huggingface.co/neuralmagic/Meta-Llama-3.1-405B-FP8"
+    }
+  ]
+}

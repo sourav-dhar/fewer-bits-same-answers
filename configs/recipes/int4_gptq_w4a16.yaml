@@ -1,0 +1,25 @@
+# INT4 weight-only recipe, GPTQ (llm-compressor).
+#
+# Layer-wise, second-order (Hessian-based) post-training weight quantization. GPTQ tends
+# to preserve base-model behaviour on in-distribution data. Weight-only 4-bit, group
+# size 128. See FACTS.md section 2.
+#
+# `dampening_frac` adds a small diagonal term to the Hessian for numerical stability
+# during the layer-wise solve.
+
+name: int4_gptq_w4a16
+label: INT4 W4A16 (GPTQ, group size 128)
+method: gptq
+scheme: W4A16
+targets: [Linear]
+ignore: [lm_head]
+group_size: 128
+dampening_frac: 0.01
+calibration:
+  dataset: ultrachat_200k
+  num_samples: 512
+  max_seq_length: 2048
+requires_blackwell: false
+expected: >
+  Similar memory win to AWQ, and the same reasoning risk. Kept alongside AWQ so the
+  scorecard shows both weight-only paths under the identical gate.

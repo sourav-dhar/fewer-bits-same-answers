@@ -1,0 +1,27 @@
+# INT4 weight-only recipe, AWQ (llm-compressor).
+#
+# Activation-aware Weight Quantization. Protecting the roughly one percent of salient
+# weight channels, chosen by activation magnitude rather than weight magnitude, sharply
+# reduces error. Weight-only 4-bit, group size 128. MLSys 2024 Best Paper
+# (arxiv.org/abs/2306.00978). See FACTS.md section 2.
+#
+# Weight-only 4-bit leaves activations at 16-bit, so the win is mostly memory, not the
+# same throughput gain as FP8. The reasoning threshold in the gate is what this recipe
+# is expected to breach on a hard task (FACTS.md section 5).
+
+name: int4_awq_w4a16
+label: INT4 W4A16 (AWQ, group size 128)
+method: awq
+scheme: W4A16
+targets: [Linear]
+ignore: [lm_head]
+group_size: 128
+calibration:
+  dataset: ultrachat_200k
+  num_samples: 512
+  max_seq_length: 2048
+requires_blackwell: false
+expected: >
+  Memory win on weights (about 3 to 4 times), but a hard reasoning task can drop past
+  the threshold. Anchored to "Quantization Meets Reasoning" (FACTS.md section 5), which
+  reports up to 32.39 percent degradation on reasoning-planning tasks for 4-bit.

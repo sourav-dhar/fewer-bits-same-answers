@@ -1,0 +1,43 @@
+# Secrets and local env
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Model checkpoints and caches (never commit weights)
+checkpoints/
+*.safetensors
+*.bin
+*.pt
+.cache/
+hf_cache/
+
+# Generated scorecards (keep the schema, the example, and the placeholder)
+results/*
+!results/.gitkeep
+!results/scorecard.schema.json
+!results/example_scorecard.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# macOS / tooling
+.DS_Store
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
