@@ -51,12 +51,12 @@ class BenchmarkResult:
     engine: str = "vllm"
 
 
-def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[str]:
-    """Build fixed-length prompts with a deterministic vocabulary walk.
+def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[dict]:
+    """Build prompts of exactly ``input_len`` tokens from a seeded walk of the vocabulary.
 
-    We decode a fixed run of token ids to text so every prompt has close to
-    ``input_len`` tokens, independent of the model's natural language. This keeps the
-    measured throughput about the engine, not about a particular prompt.
+    Token ids are passed to the engine directly. Decoding them to text and letting the
+    engine tokenize again changes the length (about 540 tokens for a requested 512), which
+    pushes requests over ``max_model_len`` and silently cuts their output short.
     """
 
     import random
@@ -65,11 +65,10 @@ def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[str]:
     vocab_size = getattr(tokenizer, "vocab_size", 32000)
     # Avoid special-token ids at the very bottom of the vocabulary.
     low = min(1000, vocab_size // 4)
-    prompts: list[str] = []
-    for _ in range(profile.num_prompts):
-        ids = [rng.randrange(low, vocab_size) for _ in range(profile.input_len)]
-        prompts.append(tokenizer.decode(ids))
-    return prompts
+    return [
+        {"prompt_token_ids": [rng.randrange(low, vocab_size) for _ in range(profile.input_len)]}
+        for _ in range(profile.num_prompts)
+    ]
 
 
 def engine_kwargs(
@@ -164,6 +163,12 @@ def run_benchmark(
             outputs = llm.generate(prompts, sampling, use_tqdm=False)
             elapsed = time.perf_counter() - start
             produced = sum(len(o.outputs[0].token_ids) for o in outputs)
+            expected = len(prompts) * profile.output_len
+            if produced != expected:
+                raise RuntimeError(
+                    f"engine produced {produced} tokens, expected {expected}: "
+                    "the request profile was not honoured"
+                )
             rates.append(produced / elapsed if elapsed > 0 else 0.0)
             total_out += produced
             wall += elapsed
