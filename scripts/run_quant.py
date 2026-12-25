@@ -19,8 +19,8 @@ from pathlib import Path
 # Allow running from the repo root without installing the package.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from qgate.registry import load_registry  # noqa: E402
 from qgate.quantize import quantize_model  # noqa: E402
+from qgate.registry import load_registry  # noqa: E402
 
 
 def main() -> int:
@@ -38,11 +38,12 @@ def main() -> int:
 
     print(f"Quantizing {model.hf_id} with recipe {recipe.name} ({recipe.label})")
     if recipe.requires_blackwell:
-        print("  note: this recipe targets Blackwell (NVFP4); a non-Blackwell host may "
-              "produce a checkpoint that only serves on Blackwell.")
+        print(
+            "  note: this recipe targets Blackwell (NVFP4); a non-Blackwell host may "
+            "produce a checkpoint that only serves on Blackwell."
+        )
     result = quantize_model(model.hf_id, recipe, args.output, device_map=args.device_map)
-    print(f"  calibrated: {result.calibrated} "
-          f"({result.num_calibration_samples} samples)")
+    print(f"  calibrated: {result.calibrated} ({result.num_calibration_samples} samples)")
     print(f"  checkpoint: {result.checkpoint_dir}")
     return 0
 

@@ -19,9 +19,7 @@ from qgate.cost import cost_ratio, dollars_per_million_tokens
 
 def test_round_number_hand_worked():
     # $3.60/hr, 1000 tok/s -> exactly $1.00 per 1M tokens.
-    assert math.isclose(
-        dollars_per_million_tokens(3.60, 1000.0), 1.00, rel_tol=1e-9
-    )
+    assert math.isclose(dollars_per_million_tokens(3.60, 1000.0), 1.00, rel_tol=1e-9)
 
 
 def test_doubling_throughput_halves_cost():

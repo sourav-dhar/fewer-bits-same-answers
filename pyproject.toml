@@ -42,6 +42,8 @@ blackwell = [
 ]
 dev = [
   "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.17,<0.18",
 ]
 
 [project.scripts]
@@ -56,3 +58,18 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "W"]
+
+[tool.coverage.run]
+source = ["qgate"]
+branch = true
+
+[tool.ruff.lint.per-file-ignores]
+# Inline HTML template lines are clearer unwrapped.
+"src/qgate/report.py" = ["E501"]

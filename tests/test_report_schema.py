@@ -14,8 +14,8 @@ from qgate.gate import TaskDelta, evaluate_gate
 from qgate.report import (
     MEASURED,
     REFERENCE,
-    build_scorecard,
     CandidateInputs,
+    build_scorecard,
     to_html_card,
     to_markdown,
     validate_scorecard,
@@ -27,12 +27,21 @@ def _ship_card(registry):
     gate = evaluate_gate(deltas, 1.9, 2.0, registry.suite, registry.gate)
     accuracy = {t.id: (80.0, 79.7, t.metric) for t in registry.suite.tasks}
     inp = CandidateInputs(
-        candidate="fp8_w8a8", model="llama-3.1-8b", suite=registry.suite,
-        eval_limit=500, gate=gate, accuracy=accuracy,
-        baseline_tok_s=100.0, quant_tok_s=190.0,
-        baseline_vram_gb=16.0, quant_vram_gb=8.0,
-        baseline_cost=1.0, quant_cost=0.5,
-        supported=True, stack={"vllm": "x"}, host={"detected": "test"},
+        candidate="fp8_w8a8",
+        model="llama-3.1-8b",
+        suite=registry.suite,
+        eval_limit=500,
+        gate=gate,
+        accuracy=accuracy,
+        baseline_tok_s=100.0,
+        quant_tok_s=190.0,
+        baseline_vram_gb=16.0,
+        quant_vram_gb=8.0,
+        baseline_cost=1.0,
+        quant_cost=0.5,
+        supported=True,
+        stack={"vllm": "x"},
+        host={"detected": "test"},
     )
     return build_scorecard(inp)
 
@@ -65,9 +74,15 @@ def test_reference_rows_are_labelled_reference(registry, schema_path):
 def test_unsupported_card_has_no_measured_cells(registry, schema_path):
     gate = evaluate_gate([], None, None, registry.suite, registry.gate, supported=False)
     inp = CandidateInputs(
-        candidate="nvfp4", model="llama-3.1-8b", suite=registry.suite,
-        eval_limit=500, gate=gate, accuracy={}, supported=False,
-        stack={}, host={"detected": "H100 (not Blackwell)"},
+        candidate="nvfp4",
+        model="llama-3.1-8b",
+        suite=registry.suite,
+        eval_limit=500,
+        gate=gate,
+        accuracy={},
+        supported=False,
+        stack={},
+        host={"detected": "H100 (not Blackwell)"},
     )
     card = build_scorecard(inp)
     validate_scorecard(card, schema_path)

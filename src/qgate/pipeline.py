@@ -23,7 +23,7 @@ from typing import Any
 
 from . import benchmark as bench
 from . import hardware
-from .cost import cost_ratio, dollars_per_million_tokens
+from .cost import dollars_per_million_tokens
 from .evaluate import EvalScores, evaluate_checkpoint
 from .gate import TaskDelta, evaluate_gate
 from .quantize import quantize_model
@@ -42,8 +42,9 @@ class BaselineMeasurements:
     cost: float | None
 
 
-def _host_rate(registry: Registry, gpu: hardware.GpuInfo | None,
-               dollars_per_hour: float | None) -> float | None:
+def _host_rate(
+    registry: Registry, gpu: hardware.GpuInfo | None, dollars_per_hour: float | None
+) -> float | None:
     """Resolve the GPU hourly rate: an explicit override wins, else the matched host."""
 
     if dollars_per_hour is not None:
@@ -58,8 +59,12 @@ def _host_rate(registry: Registry, gpu: hardware.GpuInfo | None,
 
 def _host_block(gpu: hardware.GpuInfo | None) -> dict[str, Any]:
     if gpu is None:
-        return {"detected": "no CUDA GPU", "compute_capability": "0.0",
-                "supports_fp8": False, "supports_nvfp4": False}
+        return {
+            "detected": "no CUDA GPU",
+            "compute_capability": "0.0",
+            "supports_fp8": False,
+            "supports_nvfp4": False,
+        }
     return {
         "detected": gpu.name,
         "compute_capability": gpu.cc_str,
@@ -90,7 +95,8 @@ def measure_baseline(
     cost: float | None = None
     if gpu is not None:
         result = bench.run_benchmark(
-            model.hf_id, profile=profile,
+            model.hf_id,
+            profile=profile,
             tensor_parallel_size=tensor_parallel_size,
         )
         tok_s = result.tokens_per_second
@@ -122,13 +128,23 @@ def run_candidate(
     # Unsupported: report without a run. No quantize, no measurement, no false failure.
     if not supported:
         gate_result = evaluate_gate(
-            deltas=[], throughput_ratio=None, vram_ratio=None,
-            suite=registry.suite, policy=registry.gate, supported=False,
+            deltas=[],
+            throughput_ratio=None,
+            vram_ratio=None,
+            suite=registry.suite,
+            policy=registry.gate,
+            supported=False,
         )
         inp = CandidateInputs(
-            candidate=recipe.name, model=model.key, suite=registry.suite,
-            eval_limit=limit_override, gate=gate_result, accuracy={},
-            supported=False, stack=stack, host=host_block,
+            candidate=recipe.name,
+            model=model.key,
+            suite=registry.suite,
+            eval_limit=limit_override,
+            gate=gate_result,
+            accuracy={},
+            supported=False,
+            stack=stack,
+            host=host_block,
         )
         return build_scorecard(inp)
 
@@ -138,8 +154,10 @@ def run_candidate(
     quantize_model(model.hf_id, recipe, ckpt_dir)
 
     quant_scores = evaluate_checkpoint(
-        str(ckpt_dir), registry.suite,
-        limit_override=limit_override, tensor_parallel_size=tensor_parallel_size,
+        str(ckpt_dir),
+        registry.suite,
+        limit_override=limit_override,
+        tensor_parallel_size=tensor_parallel_size,
     )
 
     # Accuracy deltas and the per-task accuracy block for the report.
@@ -162,7 +180,8 @@ def run_candidate(
     vram_ratio: float | None = None
     if gpu is not None:
         result = bench.run_benchmark(
-            str(ckpt_dir), profile=profile,
+            str(ckpt_dir),
+            profile=profile,
             tensor_parallel_size=tensor_parallel_size,
         )
         quant_tok_s = result.tokens_per_second
@@ -185,12 +204,21 @@ def run_candidate(
     )
 
     inp = CandidateInputs(
-        candidate=recipe.name, model=model.key, suite=registry.suite,
-        eval_limit=limit_override, gate=gate_result, accuracy=accuracy,
-        baseline_tok_s=baseline.tok_s, quant_tok_s=quant_tok_s,
-        baseline_vram_gb=baseline.vram_gb, quant_vram_gb=quant_vram,
-        baseline_cost=baseline.cost, quant_cost=quant_cost,
-        supported=True, stack=stack, host=host_block,
+        candidate=recipe.name,
+        model=model.key,
+        suite=registry.suite,
+        eval_limit=limit_override,
+        gate=gate_result,
+        accuracy=accuracy,
+        baseline_tok_s=baseline.tok_s,
+        quant_tok_s=quant_tok_s,
+        baseline_vram_gb=baseline.vram_gb,
+        quant_vram_gb=quant_vram,
+        baseline_cost=baseline.cost,
+        quant_cost=quant_cost,
+        supported=True,
+        stack=stack,
+        host=host_block,
     )
     return build_scorecard(inp)
 
@@ -215,17 +243,29 @@ def run_gate(
     gpu = hardware.detect_gpu()
 
     baseline = measure_baseline(
-        model, registry, limit_override, gpu, dollars_per_hour,
-        profile=profile, tensor_parallel_size=tensor_parallel_size,
+        model,
+        registry,
+        limit_override,
+        gpu,
+        dollars_per_hour,
+        profile=profile,
+        tensor_parallel_size=tensor_parallel_size,
     )
 
     scorecards: list[dict[str, Any]] = []
     for recipe in recipes:
         scorecards.append(
             run_candidate(
-                model, recipe, registry, baseline, gpu,
-                limit_override, dollars_per_hour, work_dir=work_dir,
-                profile=profile, tensor_parallel_size=tensor_parallel_size,
+                model,
+                recipe,
+                registry,
+                baseline,
+                gpu,
+                limit_override,
+                dollars_per_hour,
+                work_dir=work_dir,
+                profile=profile,
+                tensor_parallel_size=tensor_parallel_size,
             )
         )
     return scorecards

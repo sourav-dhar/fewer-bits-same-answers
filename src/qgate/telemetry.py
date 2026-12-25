@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import subprocess
 import threading
-import time
 from dataclasses import dataclass
 
 
@@ -79,7 +78,7 @@ class PeakVRAMSampler:
                 self._samples += 1
             self._stop.wait(self.interval_s)
 
-    def __enter__(self) -> "PeakVRAMSampler":
+    def __enter__(self) -> PeakVRAMSampler:
         try:
             import torch
 

@@ -51,9 +51,7 @@ def _pick_metric(task_result: dict, metric_spec: str) -> tuple[str, float]:
     for key, value in task_result.items():
         if key.startswith(f"{bare},") and not key.startswith(f"{bare}_stderr"):
             return key, float(value)
-    raise KeyError(
-        f"metric {metric_spec!r} not found; available: {sorted(task_result)}"
-    )
+    raise KeyError(f"metric {metric_spec!r} not found; available: {sorted(task_result)}")
 
 
 def evaluate_checkpoint(

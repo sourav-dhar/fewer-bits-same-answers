@@ -282,7 +282,7 @@ them `measured`.
 
 ## The gate in CI
 
-`.github/workflows/gate.yml` runs the same gate logic on every pull request. The CI runners
+`.github/workflows/ci.yml` runs the same gate logic on every pull request. The CI runners
 have no GPU, so the job exercises config loading, the gate decision, the cost arithmetic,
 and the scorecard schema, and asserts that a reasoning breach blocks. If that logic
 regresses, the check fails and the change cannot merge. Wire the full GPU gate as a separate

@@ -42,8 +42,12 @@ def main() -> int:
     )
     parser.add_argument("--checkpoint", required=True, help="HF id or local checkpoint path")
     parser.add_argument("--configs", default="configs")
-    parser.add_argument("--dollars-per-hour", type=float, default=None,
-                        help="GPU hourly rate for the cost figure; leave unset to skip cost")
+    parser.add_argument(
+        "--dollars-per-hour",
+        type=float,
+        default=None,
+        help="GPU hourly rate for the cost figure; leave unset to skip cost",
+    )
     parser.add_argument("--num-prompts", type=int, default=64)
     parser.add_argument("--input-len", type=int, default=512)
     parser.add_argument("--output-len", type=int, default=256)
@@ -56,8 +60,10 @@ def main() -> int:
     print("Host:", hardware.describe(gpu, registry))
 
     if gpu is None:
-        print("No CUDA GPU detected. The harness measures on real hardware and will not "
-              "invent a throughput or VRAM number. Run this on a GPU host.")
+        print(
+            "No CUDA GPU detected. The harness measures on real hardware and will not "
+            "invent a throughput or VRAM number. Run this on a GPU host."
+        )
         return 2
 
     profile = BenchmarkProfile(
@@ -65,11 +71,15 @@ def main() -> int:
         input_len=args.input_len,
         output_len=args.output_len,
     )
-    print(f"Benchmarking {args.checkpoint} at "
-          f"{profile.num_prompts} prompts x {profile.input_len}->{profile.output_len} tokens")
+    print(
+        f"Benchmarking {args.checkpoint} at "
+        f"{profile.num_prompts} prompts x {profile.input_len}->{profile.output_len} tokens"
+    )
 
     result = run_benchmark(
-        args.checkpoint, profile=profile, tensor_parallel_size=args.tp,
+        args.checkpoint,
+        profile=profile,
+        tensor_parallel_size=args.tp,
     )
 
     cost = None
@@ -79,8 +89,10 @@ def main() -> int:
     print(f"\n  throughput:  {result.tokens_per_second:.2f} tok/s   [measured]")
     print(f"  peak VRAM:   {result.peak_vram_gb:.2f} GB   [measured, source={result.vram_source}]")
     if cost is not None:
-        print(f"  cost:        ${cost:.4f} / 1M tokens   "
-              f"[computed from measured tok/s and ${args.dollars_per_hour}/hr]")
+        print(
+            f"  cost:        ${cost:.4f} / 1M tokens   "
+            f"[computed from measured tok/s and ${args.dollars_per_hour}/hr]"
+        )
     else:
         print("  cost:        (set --dollars-per-hour to compute this from the measured tok/s)")
 
@@ -97,10 +109,14 @@ def main() -> int:
             "output_len": profile.output_len,
         },
         "throughput_tok_s": {"value": result.tokens_per_second, "kind": "measured"},
-        "peak_vram_gb": {"value": result.peak_vram_gb, "kind": "measured",
-                          "source": result.vram_source},
+        "peak_vram_gb": {
+            "value": result.peak_vram_gb,
+            "kind": "measured",
+            "source": result.vram_source,
+        },
         "cost_per_1m_tokens_usd": (
-            {"value": cost, "kind": "measured"} if cost is not None
+            {"value": cost, "kind": "measured"}
+            if cost is not None
             else {"value": None, "kind": "not_measured"}
         ),
         "wall_seconds": result.wall_seconds,

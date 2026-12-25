@@ -40,14 +40,17 @@ def wiring_checks(configs: str, schema: str) -> None:
     """Config load, a gate decision both ways, report build, schema validation."""
 
     registry = load_registry(configs)
-    print(f"[ok] loaded {len(registry.models)} models, "
-          f"{len(registry.recipes)} recipes, {len(registry.hosts)} hosts, "
-          f"{len(registry.suite.tasks)} eval tasks")
+    print(
+        f"[ok] loaded {len(registry.models)} models, "
+        f"{len(registry.recipes)} recipes, {len(registry.hosts)} hosts, "
+        f"{len(registry.suite.tasks)} eval tasks"
+    )
 
     # A small, uniform drop with strong efficiency should SHIP.
     good = [TaskDelta(t.id, baseline=80.0, quant=79.7) for t in registry.suite.tasks]
-    ship = evaluate_gate(good, throughput_ratio=1.9, vram_ratio=2.0,
-                         suite=registry.suite, policy=registry.gate)
+    ship = evaluate_gate(
+        good, throughput_ratio=1.9, vram_ratio=2.0, suite=registry.suite, policy=registry.gate
+    )
     assert ship.verdict == "SHIP", f"expected SHIP, got {ship.verdict}: {ship.failures}"
     print(f"[ok] gate ships a sub-1-point drop with strong efficiency ({ship.verdict})")
 
@@ -59,21 +62,29 @@ def wiring_checks(configs: str, schema: str) -> None:
             bad.append(TaskDelta(t.id, baseline=60.0, quant=45.0))  # 15-pt drop
         else:
             bad.append(TaskDelta(t.id, baseline=80.0, quant=79.8))
-    block = evaluate_gate(bad, throughput_ratio=1.9, vram_ratio=2.0,
-                          suite=registry.suite, policy=registry.gate)
+    block = evaluate_gate(
+        bad, throughput_ratio=1.9, vram_ratio=2.0, suite=registry.suite, policy=registry.gate
+    )
     assert block.verdict == "BLOCK", f"expected BLOCK, got {block.verdict}"
     assert not block.accuracy_pass
-    print(f"[ok] gate blocks a hard-reasoning breach ({block.verdict}: "
-          f"{block.binding_constraint})")
+    print(f"[ok] gate blocks a hard-reasoning breach ({block.verdict}: {block.binding_constraint})")
 
     # Build a scorecard from the SHIP case and validate it against the schema.
     accuracy = {t.id: (80.0, 79.7, t.metric) for t in registry.suite.tasks}
     inp = CandidateInputs(
-        candidate="fp8_w8a8", model="smoke", suite=registry.suite,
-        eval_limit=50, gate=ship, accuracy=accuracy,
-        baseline_tok_s=100.0, quant_tok_s=190.0,
-        baseline_vram_gb=16.0, quant_vram_gb=8.0,
-        supported=True, stack={"note": "smoke"}, host={"detected": "smoke"},
+        candidate="fp8_w8a8",
+        model="smoke",
+        suite=registry.suite,
+        eval_limit=50,
+        gate=ship,
+        accuracy=accuracy,
+        baseline_tok_s=100.0,
+        quant_tok_s=190.0,
+        baseline_vram_gb=16.0,
+        quant_vram_gb=8.0,
+        supported=True,
+        stack={"note": "smoke"},
+        host={"detected": "smoke"},
     )
     card = build_scorecard(inp)
     validate_scorecard(card, schema)
@@ -81,6 +92,7 @@ def wiring_checks(configs: str, schema: str) -> None:
 
     # The shipped example must also validate.
     import json
+
     example = Path("results/example_scorecard.json")
     if example.exists():
         validate_scorecard(json.loads(example.read_text()), schema)
@@ -90,18 +102,24 @@ def wiring_checks(configs: str, schema: str) -> None:
 def gpu_check(configs: str) -> None:
     """A tiny real quantize + 50-sample eval, only when a GPU is present."""
 
+    import tempfile
+
     from qgate.evaluate import evaluate_checkpoint
     from qgate.quantize import quantize_model
-    from qgate.registry import RecipeSpec, Calibration
-    import tempfile
+    from qgate.registry import Calibration, RecipeSpec
 
     registry = load_registry(configs)
     fp8 = registry.recipe("fp8_w8a8")
     # For the smoke model, use dynamic FP8 so no calibration download is needed.
     smoke_recipe = RecipeSpec(
-        name="fp8_smoke", label="FP8 dynamic (smoke)", method="quantization",
-        scheme="FP8_DYNAMIC", targets=fp8.targets, ignore=fp8.ignore,
-        group_size=None, requires_blackwell=False,
+        name="fp8_smoke",
+        label="FP8 dynamic (smoke)",
+        method="quantization",
+        scheme="FP8_DYNAMIC",
+        targets=fp8.targets,
+        ignore=fp8.ignore,
+        group_size=None,
+        requires_blackwell=False,
         calibration=Calibration(num_samples=0),
     )
     tmp = tempfile.mkdtemp(prefix="qgate-smoke-")
@@ -112,8 +130,9 @@ def gpu_check(configs: str) -> None:
 
     one_task = [registry.suite.task("gsm8k")]
     print("[..] evaluating 50 samples of gsm8k on the quantized checkpoint")
-    scores = evaluate_checkpoint(str(ckpt), registry.suite, tasks=one_task,
-                                 limit_override=50, max_model_len=2048)
+    scores = evaluate_checkpoint(
+        str(ckpt), registry.suite, tasks=one_task, limit_override=50, max_model_len=2048
+    )
     print(f"[ok] gsm8k (50 samples): {scores.scores.get('gsm8k', float('nan')):.2f} pts")
 
 
@@ -121,8 +140,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Smoke test the gate wiring.")
     parser.add_argument("--configs", default="configs")
     parser.add_argument("--schema", default="results/scorecard.schema.json")
-    parser.add_argument("--no-gpu", action="store_true",
-                        help="skip the GPU quantize+eval even if a GPU is present")
+    parser.add_argument(
+        "--no-gpu", action="store_true", help="skip the GPU quantize+eval even if a GPU is present"
+    )
     args = parser.parse_args()
 
     wiring_checks(args.configs, args.schema)

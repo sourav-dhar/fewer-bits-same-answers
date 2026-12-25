@@ -25,7 +25,6 @@ from dataclasses import dataclass, field
 
 from .registry import EvalSuite, GatePolicy
 
-
 SHIP = "SHIP"
 BLOCK = "BLOCK"
 UNSUPPORTED = "UNSUPPORTED"
@@ -75,16 +74,13 @@ def _check_accuracy(
 
     if average_drop > policy.overall_average_drop_max:
         failures.append(
-            f"overall average drop {average_drop:.2f} pt "
-            f"> {policy.overall_average_drop_max:.2f} pt"
+            f"overall average drop {average_drop:.2f} pt > {policy.overall_average_drop_max:.2f} pt"
         )
 
     for d in deltas:
         task = suite.task(d.task_id)
         limit = (
-            policy.reasoning_task_drop_max
-            if task.is_reasoning
-            else policy.general_task_drop_max
+            policy.reasoning_task_drop_max if task.is_reasoning else policy.general_task_drop_max
         )
         if d.drop > limit:
             kind = "reasoning" if task.is_reasoning else "general"
@@ -145,15 +141,12 @@ def evaluate_gate(
         failures.append("throughput not measured")
     elif not throughput_pass:
         failures.append(
-            f"throughput ratio {throughput_ratio:.2f}x "
-            f"< {policy.min_throughput_ratio:.2f}x"
+            f"throughput ratio {throughput_ratio:.2f}x < {policy.min_throughput_ratio:.2f}x"
         )
     if vram_ratio is None:
         failures.append("VRAM not measured")
     elif not vram_pass:
-        failures.append(
-            f"VRAM ratio {vram_ratio:.2f}x < {policy.min_vram_ratio:.2f}x"
-        )
+        failures.append(f"VRAM ratio {vram_ratio:.2f}x < {policy.min_vram_ratio:.2f}x")
 
     ship = accuracy_pass and throughput_pass and vram_pass
     if ship:
