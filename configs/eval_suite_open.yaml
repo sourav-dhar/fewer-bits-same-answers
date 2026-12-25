@@ -8,16 +8,19 @@
 # scores are estimates of the full-benchmark score, not the full score. Baseline and
 # candidate always see the same documents.
 
+# Sizes are set by GPU time. Scoring prompt log-probabilities runs at about 24,000 input
+# tokens a second on an RTX PRO 6000, so prompt length times choices times questions is
+# the cost. ARC therefore uses 5 examples here, not the 25 of eval_suite.yaml.
 suite:
   name: gate-open-v1
-  default_limit: 2000
+  default_limit: 1000
   sample_seed: 1234
 
 tasks:
   - { id: gsm8k, metric: "exact_match,strict-match", num_fewshot: 5, class: reasoning, limit: 1319 }
-  - { id: leaderboard_mmlu_pro, metric: acc, num_fewshot: 5, class: reasoning, limit: 2000 }
-  - { id: mmlu, metric: acc, num_fewshot: 5, class: general, limit: 2000, subtasks: 57 }
-  - { id: arc_challenge, metric: acc_norm, num_fewshot: 25, class: general, limit: 1172 }
+  - { id: leaderboard_mmlu_pro, metric: acc, num_fewshot: 5, class: reasoning, limit: 1000 }
+  - { id: mmlu, metric: acc, num_fewshot: 5, class: general, limit: 1140, subtasks: 57 }
+  - { id: arc_challenge, metric: acc_norm, num_fewshot: 5, class: general, limit: 1172 }
   - { id: winogrande, metric: acc, num_fewshot: 5, class: general, limit: 1267 }
-  - { id: hellaswag, metric: acc_norm, num_fewshot: 10, class: general, limit: 2000 }
+  - { id: hellaswag, metric: acc_norm, num_fewshot: 5, class: general, limit: 1000 }
   - { id: truthfulqa_mc2, metric: acc, num_fewshot: 0, class: general, limit: 817 }
