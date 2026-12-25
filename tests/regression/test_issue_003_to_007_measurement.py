@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import math
 import os
+import signal
 
 import pytest
 
@@ -60,7 +61,7 @@ def test_stage_failure_is_reported_with_cause():
 
 def test_stage_that_dies_silently_is_an_error():
     with pytest.raises(StageError, match="without a result"):
-        run_isolated(os._exit, 3)
+        run_isolated(signal.raise_signal, signal.SIGKILL)
 
 
 def test_benchmark_pins_the_kv_cache():

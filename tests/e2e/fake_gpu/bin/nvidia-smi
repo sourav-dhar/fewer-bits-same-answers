@@ -1,0 +1,2 @@
+#!/bin/sh
+cat "$QGATE_FAKE_VRAM_FILE" 2>/dev/null || echo 0
