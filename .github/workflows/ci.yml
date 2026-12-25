@@ -39,7 +39,14 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pytest --cov --cov-report=term-missing
+      - name: Unit
+        run: python -m pytest tests/unit --cov --cov-report=
+      - name: Integration
+        run: python -m pytest tests/integration --cov --cov-append --cov-report=
+      - name: Regression
+        run: python -m pytest tests/regression --cov --cov-append --cov-report=
+      - name: End to end (fake GPU stack)
+        run: python -m pytest tests/e2e --cov --cov-append --cov-report=term-missing
 
   gate-smoke:
     name: gate smoke (a reasoning breach must BLOCK)

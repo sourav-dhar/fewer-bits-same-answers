@@ -13,7 +13,7 @@ help:
 	@echo "Targets:"
 	@echo "  make install        Install the package (config layer only)."
 	@echo "  make install-gpu    Install the GPU stack (torch, vllm, llmcompressor, lm-eval)."
-	@echo "  make test           Run the unit tests (no GPU needed)."
+	@echo "  make test           Run every test layer (no GPU needed)."
 	@echo "  make smoke          Smoke test the wiring (no GPU needed; uses a GPU if present)."
 	@echo "  make gate           Full gate: MODEL=<key> RECIPES=<csv> LIMIT=<n> (needs a GPU)."
 	@echo "  make gate-nvfp4     The NVFP4 candidate (needs a Blackwell GPU)."
@@ -31,9 +31,17 @@ install-gpu:
 	$(PYTHON) -m pip install -r requirements.txt
 	$(PYTHON) -m pip install -e .
 
-.PHONY: test
+.PHONY: test test-unit test-integration test-regression test-e2e
 test:
 	$(PYTHON) -m pytest
+test-unit:
+	$(PYTHON) -m pytest tests/unit
+test-integration:
+	$(PYTHON) -m pytest tests/integration
+test-regression:
+	$(PYTHON) -m pytest tests/regression
+test-e2e:
+	$(PYTHON) -m pytest tests/e2e
 
 .PHONY: smoke
 smoke:

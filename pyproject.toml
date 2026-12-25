@@ -36,7 +36,8 @@ gpu = [
 ]
 dev = [
   "pytest>=8.0",
-  "pytest-cov>=5.0",
+  "pytest-cov>=6.0",
+  "coverage>=7.10",
   "ruff>=0.17,<0.18",
 ]
 
@@ -63,6 +64,8 @@ select = ["E", "F", "I", "B", "UP", "W"]
 [tool.coverage.run]
 source = ["qgate"]
 branch = true
+# Stages run in child processes that leave through os._exit.
+patch = ["subprocess", "_exit"]
 
 [tool.ruff.lint.per-file-ignores]
 # Inline HTML template lines are clearer unwrapped.

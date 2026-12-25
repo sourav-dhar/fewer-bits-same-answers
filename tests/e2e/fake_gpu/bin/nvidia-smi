@@ -1,0 +1,4 @@
+#!/bin/sh
+pid=0 mib=0
+[ -f "$QGATE_FAKE_VRAM_FILE" ] && read -r pid mib < "$QGATE_FAKE_VRAM_FILE"
+if [ "$pid" -gt 0 ] && kill -0 "$pid" 2>/dev/null; then echo "$mib"; else echo 0; fi
