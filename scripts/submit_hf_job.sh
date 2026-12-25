@@ -4,7 +4,7 @@
 #   scripts/submit_hf_job.sh qwen2.5-7b-instruct fp8_w8a8,int4_awq_w4a16
 #
 # Environment: FLAVOR (default rtx-pro-6000), RATE (dollars per hour of that flavor),
-# TIMEOUT (default 3h), QGATE_NOISE_FLOOR, QGATE_CALIBRATION_SAMPLES, QGATE_LIMIT, QGATE_PREALLOC_CHECK.
+# TIMEOUT (default 4h), QGATE_NOISE_FLOOR, QGATE_CALIBRATION_SAMPLES, QGATE_LIMIT, QGATE_PREALLOC_CHECK.
 set -euo pipefail
 
 MODEL=${1:?model key from configs/models.yaml}
@@ -15,7 +15,7 @@ REPO=${QGATE_REPO:-https://github.com/sourav-dhar/fewer-bits-same-answers}
 SHA=$(git rev-parse HEAD)
 git branch -r --contains "$SHA" | grep -q . || { echo "push $SHA first" >&2; exit 1; }
 
-hf jobs run --detach --flavor "$FLAVOR" --timeout "${TIMEOUT:-3h}" --secrets HF_TOKEN \
+hf jobs run --detach --flavor "$FLAVOR" --timeout "${TIMEOUT:-4h}" --secrets HF_TOKEN \
   --env QGATE_GIT_SHA="$SHA" --env QGATE_REPO="$REPO" \
   --env QGATE_MODEL="$MODEL" --env QGATE_RECIPES="$RECIPES" \
   --env QGATE_DOLLARS_PER_HOUR="$RATE" \
