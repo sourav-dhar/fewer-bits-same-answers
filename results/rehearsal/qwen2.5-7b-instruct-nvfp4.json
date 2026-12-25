@@ -1,0 +1,199 @@
+{
+  "schema_version": "1.0",
+  "candidate": "nvfp4",
+  "model": "qwen2.5-7b-instruct",
+  "generated_at": "2026-12-25T19:39:49.672361+00:00",
+  "stack": {
+    "llmcompressor": "0.15.0",
+    "vllm": "0.36.0",
+    "lm_eval": "0.4.13",
+    "torch": "2.14.0",
+    "transformers": "5.21.0",
+    "compressed_tensors": "0.20.1",
+    "nvidia_modelopt": "not installed",
+    "cuda_driver": "13.0"
+  },
+  "host": {
+    "detected": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "compute_capability": "12.0",
+    "supports_fp8": true,
+    "supports_nvfp4": true
+  },
+  "eval_suite": {
+    "name": "gate-open-v1",
+    "limit": 8
+  },
+  "accuracy": {
+    "tasks": [
+      {
+        "task": "gsm8k",
+        "class": "reasoning",
+        "metric": "exact_match,strict-match",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 87.5,
+          "kind": "measured"
+        },
+        "delta": -12.5
+      },
+      {
+        "task": "leaderboard_mmlu_pro",
+        "class": "reasoning",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 87.5,
+          "kind": "measured"
+        },
+        "delta": -12.5
+      },
+      {
+        "task": "mmlu",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 85.96491228070175,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 84.21052631578947,
+          "kind": "measured"
+        },
+        "delta": 1.7544
+      },
+      {
+        "task": "arc_challenge",
+        "class": "general",
+        "metric": "acc_norm,none",
+        "baseline": {
+          "value": 37.5,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 50.0,
+          "kind": "measured"
+        },
+        "delta": -12.5
+      },
+      {
+        "task": "winogrande",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "delta": 12.5
+      },
+      {
+        "task": "hellaswag",
+        "class": "general",
+        "metric": "acc_norm,none",
+        "baseline": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "truthfulqa_mc2",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 70.79263318430988,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 81.56943037617577,
+          "kind": "measured"
+        },
+        "delta": -10.7768
+      }
+    ],
+    "average_drop": -4.8603
+  },
+  "efficiency": {
+    "throughput_tok_s": {
+      "baseline": {
+        "value": 3320.670354192658,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 6209.862037835448,
+        "kind": "measured"
+      },
+      "ratio": 1.8700627811474615
+    },
+    "peak_vram_gb": {
+      "baseline": {
+        "value": 22.9580078125,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 14.4091796875,
+        "kind": "measured"
+      },
+      "ratio": 1.593290410030498
+    },
+    "cost_per_1m_tokens_usd": {
+      "baseline": {
+        "value": 0.2300405663345678,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 0.12301221576818723,
+        "kind": "measured"
+      },
+      "ratio": 1.8700627811474613
+    }
+  },
+  "verdict": {
+    "decision": "BLOCK",
+    "binding_constraint": "winogrande (general) drop 12.50 pt > 2.00 pt (baseline 75.00 -> quant 62.50)",
+    "accuracy_pass": false,
+    "throughput_pass": true,
+    "vram_pass": true,
+    "failures": [
+      "winogrande (general) drop 12.50 pt > 2.00 pt (baseline 75.00 -> quant 62.50)"
+    ]
+  },
+  "references": [
+    {
+      "label": "NVFP4 vs FP8 on DeepSeek-R1-0528 (MMLU-PRO 84 vs 85)",
+      "value": {
+        "value": 84.0,
+        "kind": "reference"
+      },
+      "unit": "percent accuracy (NVFP4)",
+      "source": "developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/"
+    }
+  ],
+  "run": {
+    "git_sha": "7291962a62b2896a858fe476f40a2e17f352e8fc",
+    "hf_id": "Qwen/Qwen2.5-7B-Instruct",
+    "calibration_samples": 16,
+    "benchmark": {
+      "num_prompts": 64,
+      "input_len": 512,
+      "output_len": 256,
+      "warmup_prompts": 8,
+      "seed": 0,
+      "kv_cache_gb": 4.0,
+      "repeats": 3
+    }
+  }
+}

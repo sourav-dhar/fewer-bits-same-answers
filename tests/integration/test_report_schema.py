@@ -109,3 +109,12 @@ def test_renderers_run(registry):
     assert "Scorecard" in md and "Verdict: SHIP" in md
     html = to_html_card(card)
     assert html.strip().startswith("<div") and "SHIP" in html
+
+
+def test_every_committed_scorecard_validates(repo_root, schema_path):
+    cards = list((repo_root / "results").glob("*/*.json"))
+    assert cards, "the rehearsal cards should be present"
+    for path in cards:
+        data = json.loads(path.read_text())
+        if "verdict" in data:
+            validate_scorecard(data, schema_path)

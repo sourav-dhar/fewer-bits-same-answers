@@ -5,7 +5,7 @@ Three levels, from free to measured. Each one is complete on its own.
 | Level | Needs | Time | Proves |
 |---|---|---|---|
 | 1. Verify the logic | any laptop, Python 3.10+ | a few minutes | the gate, the pipeline wiring, the schema |
-| 2. Run on rented GPUs | a Hugging Face account with job credit | about two hours | the published numbers |
+| 2. Run on rented GPUs | a Hugging Face account with about 10 dollars of job credit | about two and a half hours | the full study |
 | 3. Run on your own GPU | Linux, NVIDIA driver | depends on the card | your model, your hardware |
 
 ## 1. Verify the logic (no GPU)
@@ -21,7 +21,11 @@ make lint test smoke
 `make test` runs the unit, integration, regression and end-to-end layers. The end-to-end
 layer runs the real command line against a fake GPU, so no model is downloaded.
 
-## 2. Repeat the measured run on Hugging Face Jobs
+## 2. Run the measured study on Hugging Face Jobs
+
+**Status:** the full study has not completed yet. A rehearsal proved the path end to end;
+the full run stopped when the account's job credit ran out. Check your balance first: a job
+that runs out of credit is cancelled, and only the scorecards finished by then survive.
 
 The model, `Qwen/Qwen2.5-7B-Instruct`, and every dataset in `eval_suite_open.yaml` are
 ungated. You need the `hf` CLI and a token with job permission.

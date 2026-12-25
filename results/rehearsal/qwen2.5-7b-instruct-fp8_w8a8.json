@@ -1,0 +1,199 @@
+{
+  "schema_version": "1.0",
+  "candidate": "fp8_w8a8",
+  "model": "qwen2.5-7b-instruct",
+  "generated_at": "2026-12-25T19:26:59.614248+00:00",
+  "stack": {
+    "llmcompressor": "0.15.0",
+    "vllm": "0.36.0",
+    "lm_eval": "0.4.13",
+    "torch": "2.14.0",
+    "transformers": "5.21.0",
+    "compressed_tensors": "0.20.1",
+    "nvidia_modelopt": "not installed",
+    "cuda_driver": "13.0"
+  },
+  "host": {
+    "detected": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "compute_capability": "12.0",
+    "supports_fp8": true,
+    "supports_nvfp4": true
+  },
+  "eval_suite": {
+    "name": "gate-open-v1",
+    "limit": 8
+  },
+  "accuracy": {
+    "tasks": [
+      {
+        "task": "gsm8k",
+        "class": "reasoning",
+        "metric": "exact_match,strict-match",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 87.5,
+          "kind": "measured"
+        },
+        "delta": -12.5
+      },
+      {
+        "task": "leaderboard_mmlu_pro",
+        "class": "reasoning",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "mmlu",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 85.96491228070175,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 85.96491228070175,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "arc_challenge",
+        "class": "general",
+        "metric": "acc_norm,none",
+        "baseline": {
+          "value": 37.5,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 37.5,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "winogrande",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "hellaswag",
+        "class": "general",
+        "metric": "acc_norm,none",
+        "baseline": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "truthfulqa_mc2",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 70.79263318430988,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 63.75764274833347,
+          "kind": "measured"
+        },
+        "delta": 7.035
+      }
+    ],
+    "average_drop": -0.7807
+  },
+  "efficiency": {
+    "throughput_tok_s": {
+      "baseline": {
+        "value": 3320.670354192658,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 5315.887229040585,
+        "kind": "measured"
+      },
+      "ratio": 1.6008476187131246
+    },
+    "peak_vram_gb": {
+      "baseline": {
+        "value": 22.9580078125,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 17.2587890625,
+        "kind": "measured"
+      },
+      "ratio": 1.3302212414417474
+    },
+    "cost_per_1m_tokens_usd": {
+      "baseline": {
+        "value": 0.2300405663345678,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 0.1436992276126136,
+        "kind": "measured"
+      },
+      "ratio": 1.6008476187131246
+    }
+  },
+  "verdict": {
+    "decision": "BLOCK",
+    "binding_constraint": "truthfulqa_mc2 (general) drop 7.03 pt > 2.00 pt (baseline 70.79 -> quant 63.76)",
+    "accuracy_pass": false,
+    "throughput_pass": true,
+    "vram_pass": true,
+    "failures": [
+      "truthfulqa_mc2 (general) drop 7.03 pt > 2.00 pt (baseline 70.79 -> quant 63.76)"
+    ]
+  },
+  "references": [
+    {
+      "label": "Llama-3.1-405B-Instruct-FP8-dynamic OpenLLM avg recovery",
+      "value": {
+        "value": 99.91,
+        "kind": "reference"
+      },
+      "unit": "percent of BF16",
+      "source": "huggingface.co/neuralmagic/Meta-Llama-3.1-405B-FP8"
+    }
+  ],
+  "run": {
+    "git_sha": "7291962a62b2896a858fe476f40a2e17f352e8fc",
+    "hf_id": "Qwen/Qwen2.5-7B-Instruct",
+    "calibration_samples": 16,
+    "benchmark": {
+      "num_prompts": 64,
+      "input_len": 512,
+      "output_len": 256,
+      "warmup_prompts": 8,
+      "seed": 0,
+      "kv_cache_gb": 4.0,
+      "repeats": 3
+    }
+  }
+}

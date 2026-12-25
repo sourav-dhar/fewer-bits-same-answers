@@ -47,3 +47,5 @@ htmlcov/
 # Figure build caches
 docs/figures/.fonts/
 docs/figures/.icons/
+!results/rehearsal/
+!results/rehearsal/*

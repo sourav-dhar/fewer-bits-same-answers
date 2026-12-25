@@ -34,12 +34,28 @@
 ## The verdicts
 
 > [!NOTE]
-> Every figure in this section is written by a script from the scorecards in
-> [`results/measured`](results/measured). Nothing here is typed by hand, and CI fails if
-> the page and the scorecards disagree.
+> Figures in this section are written by a script from scorecard files. Nothing is typed by
+> hand, and CI fails if the page and the scorecards disagree.
+
+<!-- status:start -->
+> [!IMPORTANT]
+> **No accuracy result exists yet, so none is shown.** The full run was cancelled when
+> the Hugging Face account ran out of job credit. The command that produces the results
+> is in [docs/REPRODUCE.md](docs/REPRODUCE.md), tracked in [#20](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/20).
+
+A rehearsal on the same Blackwell GPU did run all four recipes end to end. With 8
+questions per task its accuracy means nothing, but its peak-memory readings are real
+([cards and caveats](results/rehearsal)):
+
+| Recipe | Peak memory, full model | Peak memory, quantized | Saved | Gate asks for |
+|---|---:|---:|---:|---:|
+| FP8 | 23.0 GB | 17.3 GB | 1.33x | 1.30x |
+| INT4 AWQ | 23.0 GB | 13.9 GB | 1.65x | 1.30x |
+| INT4 GPTQ | 23.0 GB | 13.9 GB | 1.65x | 1.30x |
+| NVFP4 | 23.0 GB | 14.4 GB | 1.59x | 1.30x |
+<!-- status:end -->
 
 <!-- provenance:start -->
-The measured run is in progress; this section is filled from its scorecards.
 <!-- provenance:end -->
 
 <!-- results:start -->
@@ -61,6 +77,13 @@ announce itself: a chat still looks fine while a hard question is now answered w
 The full model and the candidate answer the same questions. Speed and memory are measured
 on the same machine. A rule written down in advance decides, and **anything that was not
 measured counts against the candidate.**
+
+### The thirty-second film
+
+<p align="center"><a href="docs/assets/explainer.mp4"><img src="docs/assets/explainer.gif" alt="Animated explainer of the question, the method and what was fixed" width="100%"></a><br>
+<sub>Click for the MP4.</sub></p>
+
+### In the terminal
 
 <p align="center"><img src="docs/assets/demo.gif" alt="Terminal demo: the smoke test, then the gate deciding on three made-up candidates" width="92%"></p>
 
