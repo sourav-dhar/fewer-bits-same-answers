@@ -15,12 +15,15 @@ The rule, from FACTS.md section 6:
 * Decision: SHIP only if the accuracy gate passes and both efficiency gates pass;
   otherwise BLOCK, naming the failing task and the measured drop.
 
+Missing or non-finite evidence is a BLOCK: the gate never ships what it did not measure.
+
 A candidate whose format is unsupported on the detected GPU is reported as UNSUPPORTED,
 not BLOCK, so a student without a Blackwell GPU is not told that NVFP4 failed.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 from .registry import EvalSuite, GatePolicy
@@ -65,19 +68,35 @@ def _check_accuracy(
     deltas: list[TaskDelta],
     suite: EvalSuite,
     policy: GatePolicy,
-) -> tuple[bool, list[str], float]:
+) -> tuple[bool, list[str], float | None]:
     """Return (pass, failure messages, average drop)."""
 
     failures: list[str] = []
-    drops = [d.drop for d in deltas]
-    average_drop = sum(drops) / len(drops) if drops else 0.0
 
-    if average_drop > policy.overall_average_drop_max:
+    # Every task in the suite must have a score: an absent task is absent evidence.
+    scored = {d.task_id for d in deltas}
+    for t in suite.tasks:
+        if t.id not in scored:
+            failures.append(f"{t.id} ({t.task_class}) not evaluated")
+
+    usable: list[TaskDelta] = []
+    for d in deltas:
+        if math.isfinite(d.baseline) and math.isfinite(d.quant):
+            usable.append(d)
+        else:
+            failures.append(
+                f"{d.task_id} score is not a finite number "
+                f"(baseline {d.baseline} -> quant {d.quant})"
+            )
+
+    average_drop = sum(d.drop for d in usable) / len(usable) if usable else None
+
+    if average_drop is not None and average_drop > policy.overall_average_drop_max:
         failures.append(
             f"overall average drop {average_drop:.2f} pt > {policy.overall_average_drop_max:.2f} pt"
         )
 
-    for d in deltas:
+    for d in usable:
         task = suite.task(d.task_id)
         limit = (
             policy.reasoning_task_drop_max if task.is_reasoning else policy.general_task_drop_max
@@ -90,6 +109,18 @@ def _check_accuracy(
             )
 
     return (len(failures) == 0), failures, average_drop
+
+
+def _check_ratio(name: str, ratio: float | None, minimum: float) -> tuple[bool, str | None]:
+    """Return (pass, failure message) for one efficiency ratio."""
+
+    if ratio is None:
+        return False, f"{name} not measured"
+    if not math.isfinite(ratio) or ratio <= 0:
+        return False, f"{name} ratio is not a positive finite number ({ratio})"
+    if ratio < minimum:
+        return False, f"{name} ratio {ratio:.2f}x < {minimum:.2f}x"
+    return True, None
 
 
 def evaluate_gate(
@@ -131,22 +162,13 @@ def evaluate_gate(
 
     accuracy_pass, acc_failures, average_drop = _check_accuracy(deltas, suite, policy)
 
-    throughput_pass = (
-        throughput_ratio is not None and throughput_ratio >= policy.min_throughput_ratio
-    )
-    vram_pass = vram_ratio is not None and vram_ratio >= policy.min_vram_ratio
-
     failures = list(acc_failures)
-    if throughput_ratio is None:
-        failures.append("throughput not measured")
-    elif not throughput_pass:
-        failures.append(
-            f"throughput ratio {throughput_ratio:.2f}x < {policy.min_throughput_ratio:.2f}x"
-        )
-    if vram_ratio is None:
-        failures.append("VRAM not measured")
-    elif not vram_pass:
-        failures.append(f"VRAM ratio {vram_ratio:.2f}x < {policy.min_vram_ratio:.2f}x")
+    throughput_pass, message = _check_ratio(
+        "throughput", throughput_ratio, policy.min_throughput_ratio
+    )
+    failures += [message] if message else []
+    vram_pass, message = _check_ratio("VRAM", vram_ratio, policy.min_vram_ratio)
+    failures += [message] if message else []
 
     ship = accuracy_pass and throughput_pass and vram_pass
     if ship:
