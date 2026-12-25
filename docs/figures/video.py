@@ -44,8 +44,8 @@ def chrome(t: Typesetter, section: str, page: int, pages: int) -> str:
 
 
 def scene_title(t: Typesetter, s: float, cards: dict) -> str:
-    out = appear(t.text(60, 300, "Fewer bits,", "display", 150), s, 0.1)
-    out += appear(t.text(60, 450, "same answers?", "display-italic", 150, b.PURPLE), s, 0.6)
+    out = t.text(60, 300, "Fewer bits,", "display", 150)
+    out += t.text(60, 450, "same answers?", "display-italic", 150, b.PURPLE)
     out += appear(
         t.text(66, 540, "A release gate for quantized language models.", "body", 28, b.INK2), s, 1.4
     )

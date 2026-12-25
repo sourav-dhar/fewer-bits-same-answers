@@ -97,21 +97,7 @@ measured counts against the candidate.**
 
 ### The rule
 
-```mermaid
-flowchart TD
-    A[Candidate] --> B{Can this GPU run the format?}
-    B -- no --> U[UNSUPPORTED]
-    B -- yes --> C{Every task scored,<br/>every number finite?}
-    C -- no --> X[BLOCK]
-    C -- yes --> D{Average drop ≤ 1 pt,<br/>reasoning ≤ 1 pt, general ≤ 2 pt?}
-    D -- no --> X
-    D -- yes --> E{Speed ≥ 1.3× and<br/>memory saved ≥ 1.3×?}
-    E -- no --> X
-    E -- yes --> S[SHIP]
-    style S fill:#0F8F68,color:#fff,stroke:#0F8F68
-    style X fill:#B3261E,color:#fff,stroke:#B3261E
-    style U fill:#8C8B7E,color:#fff,stroke:#8C8B7E
-```
+<p align="center"><img src="docs/assets/gate.svg" alt="The gate asks four questions: can this GPU run the format (otherwise UNSUPPORTED); is every task scored with finite numbers; did accuracy hold (average drop at most 1 point, reasoning 1, general 2); is it at least 1.3 times faster and lighter. Any no is a BLOCK; four yeses SHIP." width="100%"></p>
 
 The thresholds are policy, not science: they live in [`configs/gate.yaml`](configs/gate.yaml).
 
