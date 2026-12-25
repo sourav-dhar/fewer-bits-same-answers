@@ -57,7 +57,8 @@
               "metric": { "type": "string" },
               "baseline": { "$ref": "#/$defs/cell" },
               "quant": { "$ref": "#/$defs/cell" },
-              "delta": { "type": ["number", "null"] }
+              "delta": { "type": ["number", "null"] },
+              "paired": { "$ref": "#/$defs/paired" }
             }
           }
         },
@@ -111,6 +112,21 @@
       "properties": {
         "value": { "type": ["number", "null"] },
         "kind": { "enum": ["measured", "reference", "unsupported", "policy", "not_measured", "synthetic"] }
+      }
+    },
+    "paired": {
+      "type": "object",
+      "description": "Same questions, both models: answers changed and a 95% interval.",
+      "required": ["n", "flip_rate", "drop", "ci_low", "ci_high", "worse", "better"],
+      "additionalProperties": false,
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "flip_rate": { "type": "number", "minimum": 0, "maximum": 100 },
+        "drop": { "type": "number" },
+        "ci_low": { "type": "number" },
+        "ci_high": { "type": "number" },
+        "worse": { "type": "integer", "minimum": 0 },
+        "better": { "type": "integer", "minimum": 0 }
       }
     },
     "effRow": {
