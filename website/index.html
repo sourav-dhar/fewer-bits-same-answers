@@ -73,9 +73,9 @@
       <thead><tr><th>Recipe</th><th>Verdict</th><th>Accuracy change</th><th>Answers changed</th><th>Speed</th><th>Memory saved</th><th>Deciding constraint</th></tr></thead>
       <tbody id="rows"><tr><td colspan="7">Loading the scorecards…</td></tr></tbody>
     </table></div>
-    <figure><img onerror="this.closest('figure').remove()" src="assets/verdicts.svg" alt="Verdict for each recipe"></figure>
-    <figure><img onerror="this.closest('figure').remove()" src="assets/answers.svg" alt="Share of answers changed by task and recipe"><figcaption>An average can hold still while individual answers move in both directions.</figcaption></figure>
-    <figure><img onerror="this.closest('figure').remove()" src="assets/efficiency.svg" alt="Peak memory and throughput by recipe"></figure>
+    <figure class="chart" hidden><img data-src="assets/verdicts.svg" alt="Verdict for each recipe"></figure>
+    <figure class="chart" hidden><img data-src="assets/answers.svg" alt="Share of answers changed by task and recipe"><figcaption>An average can hold still while individual answers move in both directions.</figcaption></figure>
+    <figure class="chart" hidden><img data-src="assets/efficiency.svg" alt="Peak memory and throughput by recipe"></figure>
   </section>
 
   <section id="method">
@@ -106,7 +106,14 @@ scripts/submit_hf_job.sh qwen2.5-7b-instruct fp8_w8a8,int4_awq_w4a16,int4_gptq_w
   const recipes = [["fp8_w8a8","FP8"],["int4_awq_w4a16","INT4 AWQ"],["int4_gptq_w4a16","INT4 GPTQ"],["nvfp4","NVFP4"]];
   const num = (v, d, s) => v === null || v === undefined ? "not measured" : v.toFixed(d) + s;
   const cell = (text, cls) => { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; return td; };
-  Promise.all(recipes.map(([key]) => fetch(`results/qwen2.5-7b-instruct-${key}.json`).then(r => r.ok ? r.json() : null).catch(() => null)))
+  // index.json is written at deploy time and lists the published scorecards, so nothing
+  // is requested before it exists.
+  const json = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+  json("results/index.json")
+    .then(published => Promise.all(recipes.map(([key]) => {
+      const name = `qwen2.5-7b-instruct-${key}.json`;
+      return (published || []).includes(name) ? json(`results/${name}`) : null;
+    })))
     .then(cards => {
       const body = document.getElementById("rows");
       body.replaceChildren();
@@ -125,6 +132,11 @@ scripts/submit_hf_job.sh qwen2.5-7b-instruct fp8_w8a8,int4_awq_w4a16,int4_gptq_w
         body.append(tr);
         document.getElementById("provenance").textContent =
           `${card.run.hf_id} on ${card.host.detected}, measured ${card.generated_at.slice(0, 10)} at commit ${card.run.git_sha.slice(0, 7)}.`;
+      });
+      if (body.children.length) document.querySelectorAll("figure.chart").forEach(figure => {
+        const img = figure.querySelector("img");
+        img.src = img.dataset.src;
+        figure.hidden = false;
       });
       if (!body.children.length) body.innerHTML = "<tr><td colspan='7'>No scorecards published.</td></tr>";
     });

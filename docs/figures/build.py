@@ -302,6 +302,60 @@ def lifecycle() -> str:
     )
 
 
+def gate() -> str:
+    """The decision as four questions; any "no" leaves by the bottom."""
+
+    t = Typesetter()
+    w, h = 1280, 430
+    parts = [
+        kicker(t, 48, 48, "The rule"),
+        t.text(48, 92, "Four questions before a release", "head", 34),
+    ]
+    questions = [
+        (["Can this GPU", "run the format?"], "UNSUPPORTED", GREY),
+        (["Every task scored,", "every number finite?"], "BLOCK", RED),
+        (["Average drop ≤ 1 pt,", "reasoning ≤ 1, general ≤ 2?"], "BLOCK", RED),
+        (["Speed ≥ 1.3x and", "memory saved ≥ 1.3x?"], "BLOCK", RED),
+    ]
+    bw, step, y = 228, 272, 140
+    parts.append(f'<line class="flow" x1="48" y1="{y + 52}" x2="1130" y2="{y + 52}"/>')
+    for i, (lines, verdict, tone) in enumerate(questions):
+        x = 48 + i * step
+        cx = x + bw / 2
+        parts.append(
+            f'<rect x="{x}" y="{y}" width="{bw}" height="104" fill="{CARD}" stroke="{INK}"/>'
+        )
+        parts.append(t.text(cx, y + 30, str(i + 1), "display-italic", 26, PURPLE, "middle"))
+        for j, line in enumerate(lines):
+            parts.append(t.text(cx, y + 62 + j * 22, line, "bold", 15, INK, "middle"))
+        if i < 3:
+            parts.append(t.text(x + bw + 22, y + 42, "yes", "mono", 12, GREEN, "middle"))
+        parts.append(rule(cx, y + 104, cx, y + 190, tone, 2))
+        parts.append(t.text(cx + 10, y + 152, "no", "mono", 12, tone))
+        parts.append(
+            f'<rect x="{cx - 82}" y="{y + 190}" width="164" height="44" rx="6" fill="{tone}"/>'
+        )
+        parts.append(t.text(cx, y + 218, verdict, "mono-bold", 17, CARD, "middle", 1.5))
+    parts.append(f'<circle cx="1180" cy="{y + 52}" r="52" fill="{GREEN}"/>')
+    parts.append(t.text(1180, y + 60, "SHIP", "mono-bold", 22, CARD, "middle", 2))
+    parts.append(
+        t.text(
+            48,
+            h - 24,
+            "The thresholds are policy, set in configs/gate.yaml.",
+            "head-italic",
+            16,
+            SOFT,
+        )
+    )
+    style = (
+        f".flow{{stroke:{INK};stroke-width:2;stroke-dasharray:7 9;animation:run 1.1s linear infinite}}"
+        "@keyframes run{to{stroke-dashoffset:-32}}"
+    )
+    title = "Gate: GPU support, complete evidence, accuracy, then speed and memory"
+    return document(t, w, h, title, "".join(parts), style)
+
+
 def _icon(name: str) -> str:
     """The path of a Simple Icons logo (CC0), cached locally."""
 
@@ -524,6 +578,7 @@ def main() -> None:
         "masthead": masthead(),
         "pipeline": pipeline(),
         "formats": formats(),
+        "gate": gate(),
         "lifecycle": lifecycle(),
         "stack": stack(),
     }

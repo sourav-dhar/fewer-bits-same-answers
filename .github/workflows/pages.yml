@@ -30,6 +30,7 @@ jobs:
           cp -r docs/assets/. _site/assets/
           if [ -d results/measured ]; then cp -r results/measured/. _site/results/; fi
           rm -f _site/vercel.json _site/.gitignore
+          python3 -c 'import json, pathlib; d = pathlib.Path("_site/results"); (d / "index.json").write_text(json.dumps(sorted(p.name for p in d.glob("*.json") if p.name != "index.json")))'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
