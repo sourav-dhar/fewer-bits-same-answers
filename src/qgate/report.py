@@ -15,6 +15,7 @@ renders a Markdown table and a self-contained HTML card from the same object.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,6 +39,9 @@ def cell(value: float | None, kind: str) -> dict[str, Any]:
 
     if kind not in (MEASURED, REFERENCE, UNSUPPORTED, POLICY, NOT_MEASURED):
         raise ValueError(f"unknown cell kind {kind!r}")
+    # NaN and infinity are not valid JSON and are not measurements.
+    if value is not None and not math.isfinite(value):
+        return {"value": None, "kind": NOT_MEASURED}
     return {"value": value, "kind": kind}
 
 
@@ -67,7 +71,9 @@ class CandidateInputs:
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
     if numerator is None or denominator is None or denominator == 0:
         return None
-    return numerator / denominator
+    ratio = numerator / denominator
+    values = (numerator, denominator, ratio)
+    return ratio if all(math.isfinite(v) for v in values) else None
 
 
 def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
@@ -88,7 +94,11 @@ def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
                 "metric": metric_key,
                 "baseline": cell(baseline, acc_kind),
                 "quant": cell(quant, acc_kind),
-                "delta": round(baseline - quant, 4) if inp.supported else None,
+                "delta": (
+                    round(baseline - quant, 4)
+                    if inp.supported and math.isfinite(baseline - quant)
+                    else None
+                ),
             }
         )
 

@@ -12,6 +12,7 @@ so config loading and the tests around it run without CUDA, vLLM, or a model dow
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -300,7 +301,7 @@ def _load_gate(path: Path) -> GatePolicy:
     acc = data.get("accuracy", {})
     eff = data.get("efficiency", {})
     dec = data.get("decision", {})
-    return GatePolicy(
+    policy = GatePolicy(
         overall_average_drop_max=float(acc.get("overall_average_drop_max", 1.0)),
         reasoning_task_drop_max=float(acc.get("reasoning_task_drop_max", 1.0)),
         general_task_drop_max=float(acc.get("general_task_drop_max", 2.0)),
@@ -308,6 +309,16 @@ def _load_gate(path: Path) -> GatePolicy:
         min_vram_ratio=float(eff.get("min_vram_ratio", 1.3)),
         require_all=bool(dec.get("require_all", True)),
     )
+    # A NaN threshold compares False against everything, which would switch its gate off.
+    for name, value in dataclasses.asdict(policy).items():
+        if name != "require_all" and not (math.isfinite(value) and value >= 0):
+            raise ConfigError(f"{name} must be a finite, non-negative number, got {value}")
+    return policy
+
+
+# --------------------------------------------------------------------------------------
+# Public entry point
+# --------------------------------------------------------------------------------------
 
 
 def load_registry(config_dir: str | Path = "configs") -> Registry:
