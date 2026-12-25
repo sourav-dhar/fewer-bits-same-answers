@@ -25,7 +25,7 @@ PAPER, CARD, INK, INK2, SOFT, RULE = (
     "#FFFFFF",
     "#14140F",
     "#45443B",
-    "#77766A",
+    "#66655A",
     "#E2DFC9",
 )
 BLUE, ORANGE, GREEN, PURPLE, RED = "#1F4FA3", "#C2571A", "#0F8F68", "#8E3FC4", "#B3261E"
