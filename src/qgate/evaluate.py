@@ -14,6 +14,7 @@ without them.
 
 from __future__ import annotations
 
+import random
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -68,6 +69,25 @@ def per_subtask_limit(limit: int | None, subtasks: int) -> int | None:
     return max(1, -(-limit // max(1, subtasks)))
 
 
+def sample_indices(task: str, size: int, limit: int | None, seed: int) -> list[int]:
+    """Choose which documents of a task to score.
+
+    A seeded random sample, not the first ``limit`` rows: MMLU-Pro is ordered by subject
+    and HellaSwag by source, so the first rows cover only a few of each. The choice
+    depends on the seed and the task name, so baseline and candidate get the same rows.
+    """
+
+    if limit is None or limit >= size:
+        return list(range(size))
+    return sorted(random.Random(f"{seed}:{task}").sample(range(size), limit))
+
+
+def normalise_answer(text: str) -> str:
+    """Treat ``1,000``, ``$1000`` and ``1000.`` as the same generated answer."""
+
+    return text.strip().replace(",", "").replace("$", "").rstrip(".").strip()
+
+
 def leaf_tasks(result: dict, task_id: str) -> list[str]:
     """The tasks that actually hold documents: the task itself, or a group's members."""
 
@@ -89,7 +109,7 @@ def _answer(sample: dict, metric: str) -> str:
 
     responses = sample["filtered_resps"]
     if not isinstance(responses[0], (tuple, list)):
-        return str(responses[0]).strip()
+        return normalise_answer(str(responses[0]))
     scores = [float(r[0]) for r in responses]
     if metric.startswith("acc_norm"):
         lengths = [max(1, len(args[1].strip())) for args in sample["arguments"]]
@@ -133,12 +153,13 @@ def evaluate_checkpoint(
     tasks:
         Subset of tasks to run. Defaults to every task in the suite.
     limit_override:
-        If set, caps every task at this many documents, overriding per-task limits. Used
+        If set, samples this many documents per task, overriding per-task limits. Used
         by the smoke path to run a 50-sample gate. The scorecard records the limit used.
     """
 
     import lm_eval
     from lm_eval.models.vllm_causallms import VLLM
+    from lm_eval.tasks import TaskManager
 
     tasks = list(tasks if tasks is not None else suite.tasks)
 
@@ -159,15 +180,30 @@ def evaluate_checkpoint(
         limit = limit_override if limit_override is not None else t.limit
         groups[(t.num_fewshot, per_subtask_limit(limit, t.subtasks))].append(t)
 
+    task_manager = TaskManager()
     for (num_fewshot, limit), group in groups.items():
+        names = [t.id for t in group]
+        loaded = task_manager.load(names)
+        leaves = [
+            leaf
+            for name in names
+            for leaf in leaf_tasks({"group_subtasks": loaded["group_map"]}, name)
+        ]
+        samples = {
+            leaf: sample_indices(
+                leaf, len(loaded["tasks"][leaf].eval_docs), limit, suite.sample_seed
+            )
+            for leaf in leaves
+        }
         result = lm_eval.simple_evaluate(
             model=lm,
-            tasks=[t.id for t in group],
+            tasks=names,
             num_fewshot=num_fewshot,
-            limit=limit,
+            samples=samples,
             batch_size=batch_size,
             bootstrap_iters=0,
             log_samples=True,
+            task_manager=task_manager,
         )
         results = result.get("results", {})
         for t in group:

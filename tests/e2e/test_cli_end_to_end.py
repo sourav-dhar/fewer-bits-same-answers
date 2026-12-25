@@ -49,6 +49,7 @@ def gate(repo_root, tmp_path):
                 "--work-dir", str(tmp_path / "work"),
                 "--dollars-per-hour", "2.75",
                 "--bench-prompts", "4",
+                "--noise-floor",
             ],
             cwd=repo_root,
             env=environment,
@@ -86,6 +87,22 @@ def test_scorecard_reports_what_the_fake_hardware_did(gate):
     assert card["accuracy"]["tasks"][0]["paired"]["flip_rate"] == 0.0
     assert card["run"]["git_sha"] == "e2e"
     assert card["host"]["compute_capability"] == "12.0"
+
+
+def test_evidence_agrees_with_scores_for_every_record_shape(gate, tmp_path):
+    _, cards = gate("int4_awq_w4a16", {"int4_awq_w4a16": LOSES_ACCURACY})
+    card = cards["int4_awq_w4a16"]
+    assert card["warnings"] == []
+    tasks = {t["task"]: t for t in card["accuracy"]["tasks"]}
+    for name in ("gsm8k", "mmlu", "arc_challenge", "truthfulqa_mc2"):
+        assert tasks[name]["paired"]["flip_rate"] > 0
+        assert tasks[name]["paired"]["worse"] > 0
+        assert tasks[name]["noise_flip_rate"] == 0.0
+    saved = sorted(p.name for p in (tmp_path / "results").glob("*.outcomes.json.gz"))
+    assert saved == [
+        "qwen2.5-7b-instruct-baseline.outcomes.json.gz",
+        "qwen2.5-7b-instruct-int4_awq_w4a16.outcomes.json.gz",
+    ]
 
 
 def test_each_stage_releases_device_memory_before_the_next(gate):

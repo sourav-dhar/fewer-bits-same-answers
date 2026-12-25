@@ -37,8 +37,12 @@ python scripts/run_gate.py \
   --suite eval_suite_open.yaml --calibration-samples "$CAL" \
   --results "$OUT" --work-dir "$WORK" \
   --dollars-per-hour "${QGATE_DOLLARS_PER_HOUR:?}" \
+  ${QGATE_NOISE_FLOOR:+--noise-floor} \
   ${LIMIT:+--limit "$LIMIT"}
 echo "run_gate exit code: $?"
+# The exit code counts BLOCK verdicts, so a crash is detected from the missing cards.
+EXPECTED=$(echo "$QGATE_RECIPES" | tr ',' '\n' | grep -c .)
+WRITTEN=$(find "$OUT" -name "$QGATE_MODEL-*.json" | grep -c .)
 
 # Evidence for issue #3: the same two checkpoints with vLLM's default preallocation.
 if [ -n "${QGATE_PREALLOC_CHECK:-}" ]; then
@@ -51,3 +55,7 @@ fi
 
 kill "$WATCHER" 2>/dev/null
 emit
+if [ "$WRITTEN" -lt "$EXPECTED" ]; then
+  echo "only $WRITTEN of $EXPECTED scorecards were written" >&2
+  exit 1
+fi

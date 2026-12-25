@@ -44,6 +44,10 @@ class BaselineMeasurements:
     tok_s: float | None
     vram_gb: float | None
     cost: float | None
+    # Why the baseline benchmark failed, if it did.
+    error: str | None = None
+    # task id -> percent of answers the full model changed between two runs of itself
+    noise: dict[str, float] | None = None
 
 
 def _host_rate(
@@ -78,7 +82,7 @@ def _host_block(gpu: hardware.GpuInfo | None) -> dict[str, Any]:
 
 
 def _provenance(
-    model: ModelSpec, recipe: RecipeSpec, profile: bench.BenchmarkProfile
+    model: ModelSpec, recipe: RecipeSpec, profile: bench.BenchmarkProfile, sample_seed: int
 ) -> dict[str, Any]:
     """What is needed to repeat the run that produced a card."""
 
@@ -87,6 +91,7 @@ def _provenance(
         "hf_id": model.hf_id,
         "calibration_samples": recipe.calibration.num_samples,
         "benchmark": asdict(profile),
+        "sample_seed": sample_seed,
     }
 
 
@@ -117,6 +122,28 @@ def _try_benchmark(
 def _reason(error: StageError) -> str:
     lines = str(error).strip().splitlines()
     return f"{lines[0].rstrip(':')}: {lines[-1]}" if len(lines) > 1 else lines[0]
+
+
+def _consistency_warnings(card: dict[str, Any]) -> list[str]:
+    """Check the paired evidence against the scores it is printed beside.
+
+    Both come from the same run by different routes, so a disagreement means answers were
+    read wrongly from the eval records.
+    """
+
+    warnings = []
+    for task in card["accuracy"]["tasks"]:
+        paired = task.get("paired")
+        if not paired:
+            continue
+        n_docs, delta = task.get("n_docs"), task["delta"]
+        if n_docs is not None and paired["n"] != n_docs:
+            warnings.append(f"{task['task']}: paired {paired['n']} of {n_docs} documents")
+        if delta is not None and abs(paired["drop"] - delta) > 0.05:
+            warnings.append(
+                f"{task['task']}: paired drop {paired['drop']:.2f} differs from {delta:.2f}"
+            )
+    return warnings
 
 
 def _vram(result: bench.BenchmarkResult) -> float | None:
@@ -176,6 +203,7 @@ def measure_baseline(
     dollars_per_hour: float | None,
     profile: bench.BenchmarkProfile | None = None,
     tensor_parallel_size: int = 1,
+    noise_floor: bool = False,
 ) -> BaselineMeasurements:
     """Evaluate and benchmark the full-precision baseline once."""
 
@@ -186,18 +214,35 @@ def measure_baseline(
         limit_override=limit_override,
         tensor_parallel_size=tensor_parallel_size,
     )
+    noise: dict[str, float] | None = None
+    if noise_floor:
+        again = run_isolated(
+            evaluate_checkpoint,
+            model.hf_id,
+            registry.suite,
+            limit_override=limit_override,
+            tensor_parallel_size=tensor_parallel_size,
+        )
+        noise = {}
+        for task_id, outcomes in scores.outcomes.items():
+            comparison = compare(outcomes, again.outcomes.get(task_id, {}))
+            if comparison is not None:
+                noise[task_id] = comparison.flip_rate
     tok_s: float | None = None
     vram: float | None = None
     cost: float | None = None
+    error: str | None = None
     if gpu is not None:
-        result, _ = _try_benchmark(model.hf_id, profile, tensor_parallel_size)
+        result, error = _try_benchmark(model.hf_id, profile, tensor_parallel_size)
         if result is not None:
             tok_s = result.tokens_per_second
             vram = _vram(result)
             rate = _host_rate(registry, gpu, dollars_per_hour)
             if rate is not None and tok_s:
                 cost = dollars_per_million_tokens(rate, tok_s)
-    return BaselineMeasurements(scores=scores, tok_s=tok_s, vram_gb=vram, cost=cost)
+    return BaselineMeasurements(
+        scores=scores, tok_s=tok_s, vram_gb=vram, cost=cost, error=error, noise=noise
+    )
 
 
 def run_candidate(
@@ -211,6 +256,7 @@ def run_candidate(
     work_dir: str | Path | None = None,
     profile: bench.BenchmarkProfile | None = None,
     tensor_parallel_size: int = 1,
+    on_outcomes: Callable[[str, dict], None] | None = None,
 ) -> dict[str, Any]:
     """Run one recipe end to end and return its scorecard dict."""
 
@@ -253,6 +299,9 @@ def run_candidate(
         limit_override=limit_override,
         tensor_parallel_size=tensor_parallel_size,
     )
+
+    if on_outcomes is not None:
+        on_outcomes(recipe.name, quant_scores.outcomes)
 
     # Accuracy deltas and the per-task accuracy block for the report.
     accuracy: dict[str, tuple[float, float, str]] = {}
@@ -300,8 +349,9 @@ def run_candidate(
         policy=registry.gate,
         supported=True,
     )
-    if bench_error:
-        gate_result.failures.append(bench_error)
+    for label, error in (("baseline", baseline.error), ("candidate", bench_error)):
+        if error:
+            gate_result.failures.append(f"{label} {error}")
 
     inp = CandidateInputs(
         candidate=recipe.name,
@@ -312,6 +362,7 @@ def run_candidate(
         accuracy=accuracy,
         paired=paired,
         n_docs=quant_scores.n_docs,
+        noise=baseline.noise,
         baseline_tok_s=baseline.tok_s,
         quant_tok_s=quant_tok_s,
         baseline_vram_gb=baseline.vram_gb,
@@ -322,7 +373,9 @@ def run_candidate(
         stack=stack,
         host=host_block,
     )
-    return build_scorecard(inp)
+    card = build_scorecard(inp)
+    card["warnings"] = _consistency_warnings(card)
+    return card
 
 
 def run_gate(
@@ -335,6 +388,8 @@ def run_gate(
     profile: bench.BenchmarkProfile | None = None,
     tensor_parallel_size: int = 1,
     on_scorecard: Callable[[dict[str, Any]], None] | None = None,
+    on_outcomes: Callable[[str, dict], None] | None = None,
+    noise_floor: bool = False,
 ) -> list[dict[str, Any]]:
     """Run the full gate for one model across a list of recipes.
 
@@ -357,7 +412,10 @@ def run_gate(
             dollars_per_hour,
             profile=profile,
             tensor_parallel_size=tensor_parallel_size,
+            noise_floor=noise_floor,
         )
+        if on_outcomes is not None:
+            on_outcomes("baseline", baseline.scores.outcomes)
     else:
         baseline = BaselineMeasurements(scores=EvalScores(), tok_s=None, vram_gb=None, cost=None)
 
@@ -375,11 +433,14 @@ def run_gate(
                 work_dir=work_dir,
                 profile=profile,
                 tensor_parallel_size=tensor_parallel_size,
+                on_outcomes=on_outcomes,
             )
         except StageError as error:
             print(error)
             card = _failed_card(model, recipe, registry, gpu, limit_override, error)
-        card["run"] = _provenance(model, recipe, profile or bench.BenchmarkProfile())
+        card["run"] = _provenance(
+            model, recipe, profile or bench.BenchmarkProfile(), registry.suite.sample_seed
+        )
         scorecards.append(card)
         if on_scorecard is not None:
             on_scorecard(card)

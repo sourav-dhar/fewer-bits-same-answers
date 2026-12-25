@@ -58,6 +58,8 @@ def compare(
         drop=round(float(diff.mean()), 4),
         ci_low=round(float(low), 4),
         ci_high=round(float(high), 4),
-        worse=int((diff > 0).sum()),
-        better=int((diff < 0).sum()),
+        # "Right" is a score above one half, so that a fractional score (TruthfulQA's
+        # probability mass) only counts when it actually changes sides.
+        worse=sum(baseline[k][0] > 0.5 >= quant[k][0] for k in keys),
+        better=sum(quant[k][0] > 0.5 >= baseline[k][0] for k in keys),
     )

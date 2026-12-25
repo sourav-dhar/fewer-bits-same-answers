@@ -118,6 +118,8 @@ class EvalSuite:
     name: str
     default_limit: int | None
     tasks: tuple[EvalTask, ...]
+    # Seed for choosing which documents a limited task scores.
+    sample_seed: int = 0
 
     def task(self, task_id: str) -> EvalTask:
         for t in self.tasks:
@@ -296,6 +298,7 @@ def _load_suite(path: Path) -> EvalSuite:
         name=suite.get("name", "unnamed"),
         default_limit=suite.get("default_limit"),
         tasks=tasks,
+        sample_seed=int(suite.get("sample_seed", 0)),
     )
 
 

@@ -16,6 +16,11 @@
       "description": "True only for an illustrative card. Real runs omit this or set it false."
     },
     "note": { "type": "string" },
+    "warnings": {
+      "type": "array",
+      "description": "Internal consistency checks that did not hold.",
+      "items": { "type": "string" }
+    },
     "run": {
       "type": "object",
       "description": "Provenance: commit, model id, calibration and benchmark profile.",
@@ -59,7 +64,8 @@
               "quant": { "$ref": "#/$defs/cell" },
               "delta": { "type": ["number", "null"] },
               "paired": { "$ref": "#/$defs/paired" },
-              "n_docs": { "type": "integer", "minimum": 0 }
+              "n_docs": { "type": "integer", "minimum": 0 },
+              "noise_flip_rate": { "type": "number", "minimum": 0, "maximum": 100 }
             }
           }
         },
