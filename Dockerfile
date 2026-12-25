@@ -1,7 +1,7 @@
 # A CUDA-capable image with the full gate stack, for running on a GPU host.
 #
-# The base image and Python version match the Hugging Face Job that produced
-# results/measured/. PyTorch wheels carry their own CUDA libraries, so the host needs only
+# The base image and Python version match the Hugging Face Job used for the rehearsal in
+# results/rehearsal/. This image itself has not been built by the project yet. PyTorch wheels carry their own CUDA libraries, so the host needs only
 # an NVIDIA driver and the NVIDIA Container Toolkit.
 #
 # No secret is baked in. HF_TOKEN and the GPU rate are passed at run time.

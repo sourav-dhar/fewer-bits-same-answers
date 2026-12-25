@@ -1,0 +1,212 @@
+{
+  "schema_version": "1.0",
+  "candidate": "int4_gptq_w4a16",
+  "model": "qwen2.5-7b-instruct",
+  "generated_at": "2026-12-25T19:36:11.116855+00:00",
+  "stack": {
+    "llmcompressor": "0.15.0",
+    "vllm": "0.36.0",
+    "lm_eval": "0.4.13",
+    "torch": "2.14.0",
+    "transformers": "5.21.0",
+    "compressed_tensors": "0.20.1",
+    "nvidia_modelopt": "not installed",
+    "cuda_driver": "13.0"
+  },
+  "host": {
+    "detected": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "compute_capability": "12.0",
+    "supports_fp8": true,
+    "supports_nvfp4": true
+  },
+  "eval_suite": {
+    "name": "gate-open-v1",
+    "limit": 8
+  },
+  "accuracy": {
+    "tasks": [
+      {
+        "task": "gsm8k",
+        "class": "reasoning",
+        "metric": "exact_match,strict-match",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "delta": 12.5
+      },
+      {
+        "task": "leaderboard_mmlu_pro",
+        "class": "reasoning",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "mmlu",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 85.96491228070175,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 82.45614035087719,
+          "kind": "measured"
+        },
+        "delta": 3.5088
+      },
+      {
+        "task": "arc_challenge",
+        "class": "general",
+        "metric": "acc_norm,none",
+        "baseline": {
+          "value": 37.5,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "delta": -25.0
+      },
+      {
+        "task": "winogrande",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 75.0,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 50.0,
+          "kind": "measured"
+        },
+        "delta": 25.0
+      },
+      {
+        "task": "hellaswag",
+        "class": "general",
+        "metric": "acc_norm,none",
+        "baseline": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 62.5,
+          "kind": "measured"
+        },
+        "delta": 0.0
+      },
+      {
+        "task": "truthfulqa_mc2",
+        "class": "general",
+        "metric": "acc,none",
+        "baseline": {
+          "value": 70.79263318430988,
+          "kind": "measured"
+        },
+        "quant": {
+          "value": 55.31900750789441,
+          "kind": "measured"
+        },
+        "delta": 15.4736
+      }
+    ],
+    "average_drop": 4.4975
+  },
+  "efficiency": {
+    "throughput_tok_s": {
+      "baseline": {
+        "value": 3320.670354192658,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 4970.637585216271,
+        "kind": "measured"
+      },
+      "ratio": 1.4968777551015788
+    },
+    "peak_vram_gb": {
+      "baseline": {
+        "value": 22.9580078125,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 13.9404296875,
+        "kind": "measured"
+      },
+      "ratio": 1.6468651488616461
+    },
+    "cost_per_1m_tokens_usd": {
+      "baseline": {
+        "value": 0.2300405663345678,
+        "kind": "measured"
+      },
+      "quant": {
+        "value": 0.15368026250009784,
+        "kind": "measured"
+      },
+      "ratio": 1.4968777551015788
+    }
+  },
+  "verdict": {
+    "decision": "BLOCK",
+    "binding_constraint": "overall average drop 4.50 pt > 1.00 pt",
+    "accuracy_pass": false,
+    "throughput_pass": true,
+    "vram_pass": true,
+    "failures": [
+      "overall average drop 4.50 pt > 1.00 pt",
+      "gsm8k (reasoning) drop 12.50 pt > 1.00 pt (baseline 75.00 -> quant 62.50)",
+      "mmlu (general) drop 3.51 pt > 2.00 pt (baseline 85.96 -> quant 82.46)",
+      "winogrande (general) drop 25.00 pt > 2.00 pt (baseline 75.00 -> quant 50.00)",
+      "truthfulqa_mc2 (general) drop 15.47 pt > 2.00 pt (baseline 70.79 -> quant 55.32)"
+    ]
+  },
+  "references": [
+    {
+      "label": "AWQ/GPTQ max degradation on reasoning-planning (Llama-3)",
+      "value": {
+        "value": 32.39,
+        "kind": "reference"
+      },
+      "unit": "percent accuracy drop",
+      "source": "arxiv.org/html/2505.11574v4"
+    },
+    {
+      "label": "3-bit AWQ MATH-500 (from 85.6 to 47.0)",
+      "value": {
+        "value": 47.0,
+        "kind": "reference"
+      },
+      "unit": "percent accuracy",
+      "source": "arxiv.org/html/2505.11574v4"
+    }
+  ],
+  "run": {
+    "git_sha": "7291962a62b2896a858fe476f40a2e17f352e8fc",
+    "hf_id": "Qwen/Qwen2.5-7B-Instruct",
+    "calibration_samples": 16,
+    "benchmark": {
+      "num_prompts": 64,
+      "input_len": 512,
+      "output_len": 256,
+      "warmup_prompts": 8,
+      "seed": 0,
+      "kv_cache_gb": 4.0,
+      "repeats": 3
+    }
+  }
+}

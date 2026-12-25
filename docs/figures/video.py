@@ -4,7 +4,7 @@
 
 Each frame is an SVG drawn for one moment in time, so the film uses the same type and
 colours as the figures. The result scenes read ``results/measured``; without scorecards
-the script stops, because there is nothing truthful to show in them.
+they are left out, because there is nothing truthful to show in them.
 """
 
 from __future__ import annotations
@@ -186,20 +186,47 @@ def scene_close(t: Typesetter, s: float, cards: dict) -> str:
     return out
 
 
-SCENES = [
-    ("The question", scene_title, 5.0),
-    ("The problem", scene_problem, 6.5),
-    ("The method", scene_method, 6.5),
-    ("The result", scene_verdicts, 9.0),
-    ("The evidence", scene_answers, 7.0),
-    ("Reproduce", scene_close, 5.5),
-]
+def scene_corrections(t: Typesetter, s: float, cards: dict) -> str:
+    out = appear(t.text(64, 170, "What had to be fixed first.", "head", 58), s, 0.1)
+    items = [
+        ("The gate said SHIP with no scores at all.", "Now: no evidence, no release."),
+        ("Memory could not be compared.", "Now: one pinned cache for both models."),
+        (
+            '"First 2000 rows" skipped maths and physics.',
+            "Now: a random sample across all subjects.",
+        ),
+        ("Stages shared one process.", "Now: each one starts clean."),
+    ]
+    for i, (before, after) in enumerate(items):
+        y = 260 + i * 100
+        row = f'<rect x="64" y="{y - 30}" width="9" height="70" fill="{b.RED}"/>'
+        row += t.text(96, y, before, "head", 30)
+        row += t.text(96, y + 32, after, "head-italic", 24, b.GREEN)
+        out += appear(row, s, 0.7 + i * 0.8)
+    return out
+
+
+def scenes(cards: dict) -> list:
+    """The film's running order. Result scenes exist only when there are results."""
+
+    opening = [
+        ("The question", scene_title, 5.0),
+        ("The problem", scene_problem, 6.0),
+        ("The method", scene_method, 6.5),
+    ]
+    middle = (
+        [("The result", scene_verdicts, 9.0), ("The evidence", scene_answers, 7.0)]
+        if cards
+        else [("Corrections", scene_corrections, 7.5)]
+    )
+    return [*opening, *middle, ("Reproduce", scene_close, 5.5)]
 
 
 def frame(cards: dict, index: int, seconds: float) -> str:
-    section, draw, length = SCENES[index]
+    running = scenes(cards)
+    section, draw, length = running[index]
     t = Typesetter()
-    body = chrome(t, section, index + 1, len(SCENES)) + draw(t, seconds, cards)
+    body = chrome(t, section, index + 1, len(running)) + draw(t, seconds, cards)
     fade = min(1.0, (length - seconds) / 0.35)
     body = f'<g opacity="{max(0.0, fade):.3f}">{body}</g>'
     return b.document(t, W, H, "Explainer", body)
@@ -207,13 +234,11 @@ def frame(cards: dict, index: int, seconds: float) -> str:
 
 def main() -> None:
     cards = b.load_cards()
-    if not cards:
-        raise SystemExit("results/measured has no scorecards; nothing truthful to film")
     b.ASSETS.mkdir(parents=True, exist_ok=True)
     mp4, gif = b.ASSETS / "explainer.mp4", b.ASSETS / "explainer.gif"
     with tempfile.TemporaryDirectory() as tmp:
         number = 0
-        for index, (_, _, length) in enumerate(SCENES):
+        for index, (_, _, length) in enumerate(scenes(cards)):
             for i in range(int(length * FPS)):
                 png = resvg_py.svg_to_bytes(svg_string=frame(cards, index, i / FPS))
                 (Path(tmp) / f"{number:05d}.png").write_bytes(bytes(png))

@@ -1,4 +1,4 @@
-# The suite used for the measured runs in results/measured/.
+# The suite for the measured study. No full run of it has completed yet.
 #
 # It differs from eval_suite.yaml in two ways. GPQA is left out because its data is gated
 # behind a terms acceptance. Sample limits are larger, because one question in 500 moves a

@@ -25,7 +25,7 @@ PAPER, CARD, INK, INK2, SOFT, RULE = (
     "#FFFFFF",
     "#14140F",
     "#45443B",
-    "#77766A",
+    "#66655A",
     "#E2DFC9",
 )
 BLUE, ORANGE, GREEN, PURPLE, RED = "#1F4FA3", "#C2571A", "#0F8F68", "#8E3FC4", "#B3261E"
@@ -78,7 +78,7 @@ def masthead() -> str:
     parts = [f'<rect width="{w}" height="10" fill="{BLUE}"/>']
     parts.append(kicker(t, 56, 56, "The Quantization Review"))
     parts.append(
-        t.text(w - 56, 56, "ISSUE 01  ·  MEASURED, NOT QUOTED", "mono", 13, SOFT, "end", 1.6)
+        t.text(w - 56, 56, "ISSUE 01  ·  PROOF BEFORE RELEASE", "mono", 13, SOFT, "end", 1.6)
     )
     parts.append(rule(56, 74, w - 56, 74, INK, 2))
     parts.append(rule(56, 79, w - 56, 79, INK, 0.75))
@@ -248,7 +248,7 @@ def lifecycle() -> str:
     w, h = 1280, 430
     parts = [
         kicker(t, 48, 48, "How this repository is built"),
-        t.text(48, 92, "Every change earns its way in", "head", 34),
+        t.text(48, 92, "The path of a change", "head", 34),
     ]
     steps = [
         ("Issue", "the fault, reproduced", PURPLE),
@@ -256,7 +256,7 @@ def lifecycle() -> str:
         ("Failing test", "red first", RED),
         ("Fix", "until green", GREEN),
         ("Pull request", "what and why", BLUE),
-        ("CI + review", "six jobs, second reader", ORANGE),
+        ("CI + review", "six checks, AI review", ORANGE),
         ("Merge", "history kept", INK),
     ]
     r, gap, y = 62, 176, 230
@@ -328,7 +328,7 @@ def stack() -> str:
         ("pytest", "pytest", "four test layers", "#0A9EDC"),
         ("ruff", "Ruff", "lint and format", "#6340AC"),
         ("githubactions", "GitHub Actions", "CI and Pages", "#2088FF"),
-        ("docker", "Docker", "CUDA image", "#2496ED"),
+        ("docker", "Docker", "container image", "#2496ED"),
         ("json", "JSON Schema", "scorecard contract", INK),
     ]
     for i, (icon, name, role, colour) in enumerate(tools):

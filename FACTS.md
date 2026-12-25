@@ -27,8 +27,9 @@ measured rows never share a column without a label saying which is which.
 
 ## Measured in this repository
 
-The numbers this project measured itself live in `results/measured/`, one scorecard per
-candidate, with the commit, model, hardware and versions that produced them. Documents
+The numbers this project measures itself will live in `results/measured/`, one scorecard
+per candidate, with the commit, model, hardware and versions that produced them. No full
+run has completed yet. Documents
 quote those files; they are not copied by hand into this one.
 
 ---

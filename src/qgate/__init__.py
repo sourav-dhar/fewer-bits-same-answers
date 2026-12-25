@@ -17,7 +17,7 @@ we measured it unless it came out of the harness on a real run.
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.9.0"
 
 from .cost import dollars_per_million_tokens
 from .gate import GateResult, evaluate_gate

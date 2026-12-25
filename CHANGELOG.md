@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0
+## v0.9.0 (measured study pending)
 
 First release of **fewer bits, same answers**, built on the Vizuara AI Labs
 quantization accuracy-gate capstone starter (MIT).
@@ -15,5 +15,8 @@ quantization accuracy-gate capstone starter (MIT).
 ### Added
 - Paired evidence: answers changed, a 95% interval, a noise floor and saved outcomes.
 - Unit, integration, regression and end-to-end tests with a fake GPU stack.
-- CI, Pages deployment and tagged releases.
-- Measured scorecards, a reproduce guide, figures and an explainer film.
+- CI, Pages deployment and a release workflow for version tags.
+- A rehearsal run on real hardware, a reproduce guide, figures and an explainer film.
+
+### Not yet done
+- The full measured study: the job account ran out of credit.
