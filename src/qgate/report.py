@@ -66,6 +66,8 @@ class CandidateInputs:
     supported: bool = True
     stack: dict[str, str] | None = None
     host: dict[str, Any] | None = None
+    # task id -> documents actually scored
+    n_docs: dict[str, int] | None = None
 
 
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
@@ -87,20 +89,21 @@ def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
             continue
         baseline, quant, metric_key = inp.accuracy[task.id]
         acc_kind = MEASURED if inp.supported else UNSUPPORTED
-        tasks_block.append(
-            {
-                "task": task.id,
-                "class": task.task_class,
-                "metric": metric_key,
-                "baseline": cell(baseline, acc_kind),
-                "quant": cell(quant, acc_kind),
-                "delta": (
-                    round(baseline - quant, 4)
-                    if inp.supported and math.isfinite(baseline - quant)
-                    else None
-                ),
-            }
-        )
+        entry = {
+            "task": task.id,
+            "class": task.task_class,
+            "metric": metric_key,
+            "baseline": cell(baseline, acc_kind),
+            "quant": cell(quant, acc_kind),
+            "delta": (
+                round(baseline - quant, 4)
+                if inp.supported and math.isfinite(baseline - quant)
+                else None
+            ),
+        }
+        if inp.n_docs and task.id in inp.n_docs:
+            entry["n_docs"] = inp.n_docs[task.id]
+        tasks_block.append(entry)
 
     def eff_row(baseline: float | None, quant: float | None, ratio_hi_is_good: bool):
         ratio = _ratio(quant, baseline) if ratio_hi_is_good else _ratio(baseline, quant)

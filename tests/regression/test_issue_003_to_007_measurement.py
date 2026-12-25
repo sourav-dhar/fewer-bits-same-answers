@@ -132,3 +132,41 @@ def test_console_script_target_imports(repo_root):
 )
 def test_group_task_limit_is_split_across_subtasks(limit, subtasks, expected):
     assert per_subtask_limit(limit, subtasks) == expected
+
+
+def test_benchmark_prompts_have_exactly_the_requested_token_count():
+    class Tokenizer:
+        vocab_size = 32000
+
+    profile = benchmark.BenchmarkProfile(num_prompts=3, input_len=512)
+    prompts = benchmark._synthetic_prompts(profile, Tokenizer())
+    assert [len(p["prompt_token_ids"]) for p in prompts] == [512, 512, 512]
+
+
+def test_a_failed_benchmark_keeps_the_accuracy_already_measured(registry, monkeypatch, on_b200):
+    healthy = _fake_stage(registry)
+
+    def stage(func, *args, **kwargs):
+        if func.__name__ == "run_benchmark" and "qgate-" in args[0]:
+            raise StageError("run_benchmark failed:\nTraceback\nRuntimeError: engine died")
+        return healthy(func, *args, **kwargs)
+
+    monkeypatch.setattr(pipeline, "run_isolated", stage)
+    [card] = pipeline.run_gate("llama-3.1-8b", ["fp8_w8a8"], registry)
+    assert card["verdict"]["decision"] == "BLOCK"
+    assert len(card["accuracy"]["tasks"]) == len(registry.suite.tasks)
+    assert any("engine died" in f for f in card["verdict"]["failures"])
+
+
+def test_each_task_records_how_many_documents_were_scored(registry, monkeypatch, on_b200):
+    healthy = _fake_stage(registry)
+
+    def stage(func, *args, **kwargs):
+        out = healthy(func, *args, **kwargs)
+        if func.__name__ == "evaluate_checkpoint":
+            out.n_docs = {t.id: 7 for t in registry.suite.tasks}
+        return out
+
+    monkeypatch.setattr(pipeline, "run_isolated", stage)
+    [card] = pipeline.run_gate("llama-3.1-8b", ["fp8_w8a8"], registry)
+    assert {t["n_docs"] for t in card["accuracy"]["tasks"]} == {7}
