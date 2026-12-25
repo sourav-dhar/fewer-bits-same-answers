@@ -44,7 +44,7 @@
 > is in [docs/REPRODUCE.md](docs/REPRODUCE.md), tracked in [#20](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/20).
 
 A rehearsal on the same Blackwell GPU did run all four recipes end to end. With 8
-questions per task its accuracy means nothing, but its peak-memory readings are real
+questions per task (57 for MMLU) its accuracy means nothing, but its peak-memory readings are real
 ([cards and caveats](results/rehearsal)):
 
 | Recipe | Peak memory, full model | Peak memory, quantized | Saved | Gate asks for |
@@ -137,7 +137,7 @@ a measured study, and each has an issue, a test and a fix.*
 | What was wrong | Why it mattered | Record |
 |---|---|---|
 | The gate said `SHIP` with no scores at all, or with `NaN` | a broken eval would have released the model | [#2](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/2) |
-| vLLM reserves most of the card for both models | the memory comparison could not mean anything | [#3](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/3) |
+| vLLM reserves most of the card for both models (found by reading the code; GPU confirmation pending, [#20](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/20)) | the memory comparison could not mean anything | [#3](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/3) |
 | A host without a GPU crashed; H100 was never recognised | wrong reports on common machines | [#4](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/4) · [#5](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/5) |
 | The pinned libraries could not produce NVFP4; `group_size` was ignored | one of four recipes could not run | [#7](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/7) |
 | "First 2000 rows" of MMLU-Pro is about 3 of its 14 subjects | a reasoning score with no maths or physics in it | [#15](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/15) |
@@ -185,7 +185,7 @@ src/qgate/
   pipeline.py       the sequence; cli.py is the command line
 scripts/            run the gate, submit and collect GPU jobs
 tests/              unit · integration · regression · e2e (fake GPU stack)
-results/measured/   the published scorecards
+results/measured/   full-run scorecards (none yet)
 docs/               guides, design notes, figure generators
 website/            the web edition, deployed by GitHub Pages
 ```
@@ -221,6 +221,8 @@ layers and how to add a model or a recipe, are in **[CONTRIBUTING.md](CONTRIBUTI
 - Throughput is one request profile: 64 prompts of 512 tokens, 256 out. Yours differs.
 - The memory ratio depends on the KV cache size, which is recorded on every card.
 - The fake GPU stack in the tests proves wiring, not quantization.
+- The gate has no minimum sample count, so a `--limit 1` run can `SHIP` ([#10](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/10)).
+- The Docker image has not been built by this project yet.
 
 ## Credits and references
 

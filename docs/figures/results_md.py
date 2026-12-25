@@ -156,7 +156,7 @@ def pending(cards: list[dict]) -> str:
         "> is in [docs/REPRODUCE.md](docs/REPRODUCE.md), tracked in [#20](https://github.com/sourav-dhar/fewer-bits-same-answers/issues/20).",
         "",
         "A rehearsal on the same Blackwell GPU did run all four recipes end to end. With 8",
-        "questions per task its accuracy means nothing, but its peak-memory readings are real",
+        "questions per task (57 for MMLU) its accuracy means nothing, but its peak-memory readings are real",
         "([cards and caveats](results/rehearsal)):",
         "",
         "| Recipe | Peak memory, full model | Peak memory, quantized | Saved | Gate asks for |",

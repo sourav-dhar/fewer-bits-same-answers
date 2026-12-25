@@ -47,7 +47,7 @@ models:
     host_class: single-gpu
     notes: >
       Apache-2.0 and ungated, so anyone can repeat the measured run without
-      requesting access. This is the model behind results/measured/.
+      requesting access. This is the model the measured study uses.
 
   llama-3.1-8b:
     hf_id: meta-llama/Llama-3.1-8B-Instruct

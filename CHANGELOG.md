@@ -15,7 +15,7 @@ quantization accuracy-gate capstone starter (MIT).
 ### Added
 - Paired evidence: answers changed, a 95% interval, a noise floor and saved outcomes.
 - Unit, integration, regression and end-to-end tests with a fake GPU stack.
-- CI, Pages deployment and tagged releases.
+- CI, Pages deployment and a release workflow for version tags.
 - A rehearsal run on real hardware, a reproduce guide, figures and an explainer film.
 
 ### Not yet done

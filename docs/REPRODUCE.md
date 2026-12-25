@@ -5,7 +5,7 @@ Three levels, from free to measured. Each one is complete on its own.
 | Level | Needs | Time | Proves |
 |---|---|---|---|
 | 1. Verify the logic | any laptop, Python 3.10+ | a few minutes | the gate, the pipeline wiring, the schema |
-| 2. Run on rented GPUs | a Hugging Face account with about 10 dollars of job credit | about two and a half hours | the full study |
+| 2. Run on rented GPUs | a Hugging Face account with about 10 dollars of job credit (estimate) | about two and a half hours (estimate) | the full study |
 | 3. Run on your own GPU | Linux, NVIDIA driver | depends on the card | your model, your hardware |
 
 ## 1. Verify the logic (no GPU)
@@ -24,7 +24,7 @@ layer runs the real command line against a fake GPU, so no model is downloaded.
 ## 2. Run the measured study on Hugging Face Jobs
 
 **Status:** the full study has not completed yet. A rehearsal proved the path end to end;
-the full run stopped when the account's job credit ran out. Check your balance first: a job
+the full run stopped when the account's job credit ran out, so the cost and time above are estimates that no completed run has confirmed. Check your balance first: a job
 that runs out of credit is cancelled, and only the scorecards finished by then survive.
 
 The model, `Qwen/Qwen2.5-7B-Instruct`, and every dataset in `eval_suite_open.yaml` are
@@ -33,7 +33,7 @@ ungated. You need the `hf` CLI and a token with job permission.
 ```bash
 export HF_TOKEN=...                       # never commit this
 
-# A cheap rehearsal first: 16 calibration samples, 8 questions per task.
+# A cheap rehearsal first: 16 calibration samples, 8 questions per task (57 for MMLU, one per subject).
 QGATE_CALIBRATION_SAMPLES=16 QGATE_LIMIT=8 TIMEOUT=30m \
   scripts/submit_hf_job.sh qwen2.5-7b-instruct fp8_w8a8,int4_awq_w4a16,int4_gptq_w4a16,nvfp4
 
@@ -43,7 +43,12 @@ QGATE_NOISE_FLOOR=1 QGATE_PREALLOC_CHECK=1 \
 
 hf jobs logs <job-id> > job.log
 python scripts/collect_job.py job.log --out results/measured
-python docs/figures/build.py               # redraw the result figures from your cards
+
+# Redraw the figures, tables and film from your cards. ffmpeg must be on your PATH.
+python -m pip install -e ".[figures]"
+python docs/figures/build.py
+python docs/figures/results_md.py
+python docs/figures/video.py
 ```
 
 The script runs the commit you have checked out, so push your changes first. To run a
@@ -68,9 +73,11 @@ qgate-gate \
   --dollars-per-hour 2.50
 ```
 
-Or in a container, which needs the NVIDIA Container Toolkit:
+Or in a container, which needs the NVIDIA Container Toolkit. The image has not been built
+and tested by this project yet.
 
 ```bash
+cp .env.example .env    # then set HF_TOKEN in it
 docker compose run --rm gate qgate-gate --model qwen2.5-7b-instruct \
   --recipes fp8_w8a8 --suite eval_suite_open.yaml
 ```

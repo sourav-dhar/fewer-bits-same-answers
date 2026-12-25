@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fewer bits, same answers?</title>
-<meta name="description" content="A release gate for quantized language models, with measured results: FP8, INT4 AWQ, INT4 GPTQ and NVFP4.">
+<meta name="description" content="A release gate for quantized language models: FP8, INT4 AWQ, INT4 GPTQ and NVFP4. The full measured study is pending.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -67,15 +67,15 @@
 
   <section id="results">
     <p class="kicker">Results</p>
-    <h2>What the gate decided</h2>
+    <h2>What the gate will decide</h2>
     <p id="provenance">The full study has not completed yet, so there are no accuracy results to show. A rehearsal proved all four recipes run end to end on a Blackwell GPU.</p>
     <div class="scroll"><table>
       <thead><tr><th>Recipe</th><th>Verdict</th><th>Accuracy change</th><th>Answers changed</th><th>Speed</th><th>Memory saved</th><th>Deciding constraint</th></tr></thead>
       <tbody id="rows"><tr><td colspan="7">Loading the scorecards…</td></tr></tbody>
     </table></div>
-    <figure><img onerror="this.closest(\'figure\').remove()" src="assets/verdicts.svg" alt="Verdict for each recipe"></figure>
-    <figure><img onerror="this.closest(\'figure\').remove()" src="assets/answers.svg" alt="Share of answers changed by task and recipe"><figcaption>An average can hold still while individual answers move in both directions.</figcaption></figure>
-    <figure><img onerror="this.closest(\'figure\').remove()" src="assets/efficiency.svg" alt="Peak memory and throughput by recipe"></figure>
+    <figure><img onerror="this.closest('figure').remove()" src="assets/verdicts.svg" alt="Verdict for each recipe"></figure>
+    <figure><img onerror="this.closest('figure').remove()" src="assets/answers.svg" alt="Share of answers changed by task and recipe"><figcaption>An average can hold still while individual answers move in both directions.</figcaption></figure>
+    <figure><img onerror="this.closest('figure').remove()" src="assets/efficiency.svg" alt="Peak memory and throughput by recipe"></figure>
   </section>
 
   <section id="method">
@@ -99,7 +99,7 @@ scripts/submit_hf_job.sh qwen2.5-7b-instruct fp8_w8a8,int4_awq_w4a16,int4_gptq_w
   </section>
 
   <footer>
-    Built on the quantization accuracy-gate capstone starter by Vizuara AI Labs, MIT licensed. Measurements, fixes, tests and this page are this repository's own.
+    Built on the quantization accuracy-gate capstone starter by Vizuara AI Labs, MIT licensed. The fixes, added tests, rehearsal run and this page are this repository's own.
   </footer>
 </main>
 <script>
