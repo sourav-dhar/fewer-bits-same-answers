@@ -57,7 +57,8 @@
               "metric": { "type": "string" },
               "baseline": { "$ref": "#/$defs/cell" },
               "quant": { "$ref": "#/$defs/cell" },
-              "delta": { "type": ["number", "null"] }
+              "delta": { "type": ["number", "null"] },
+              "n_docs": { "type": "integer", "minimum": 0 }
             }
           }
         },

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
 
 
@@ -55,6 +56,27 @@ def _query_nvidia_smi(device_index: int) -> float | None:
         return float(line)
     except ValueError:
         return None
+
+
+def device_memory_mib(device_index: int = 0) -> float | None:
+    """Memory in use on one device right now, or ``None`` if it cannot be read."""
+
+    return _query_nvidia_smi(device_index)
+
+
+def wait_for_release(
+    before_mib: float, device_index: int = 0, slack_mib: float = 512, timeout_s: float = 60
+) -> bool:
+    """Wait until device memory is back near ``before_mib``. Return whether it got there."""
+
+    deadline = time.monotonic() + timeout_s
+    while True:
+        used = _query_nvidia_smi(device_index)
+        if used is None or used <= before_mib + slack_mib:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.5)
 
 
 class PeakVRAMSampler:
