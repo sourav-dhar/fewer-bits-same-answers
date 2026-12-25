@@ -324,7 +324,9 @@ def _load_gate(path: Path) -> GatePolicy:
 # --------------------------------------------------------------------------------------
 
 
-def load_registry(config_dir: str | Path = "configs") -> Registry:
+def load_registry(
+    config_dir: str | Path = "configs", suite_file: str = "eval_suite.yaml"
+) -> Registry:
     """Load every config file under ``config_dir`` into a :class:`Registry`.
 
     Parameters
@@ -344,7 +346,7 @@ def load_registry(config_dir: str | Path = "configs") -> Registry:
         models=_load_models(root / "models.yaml"),
         recipes=_load_recipes(root / "recipes"),
         hosts=_load_hosts(root / "hosts.yaml"),
-        suite=_load_suite(root / "eval_suite.yaml"),
+        suite=_load_suite(root / suite_file),
         gate=_load_gate(root / "gate.yaml"),
         config_dir=root,
     )

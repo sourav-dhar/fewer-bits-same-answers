@@ -18,12 +18,23 @@ block.
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 
 from . import hardware
 from .benchmark import BenchmarkProfile
 from .pipeline import run_gate
-from .registry import load_registry
+from .registry import Registry, load_registry
 from .report import to_markdown, validate_scorecard, write_scorecard
+
+
+def with_calibration_samples(registry: Registry, samples: int) -> Registry:
+    """Return a registry whose recipes all calibrate on ``samples`` documents."""
+
+    recipes = {
+        name: replace(recipe, calibration=replace(recipe.calibration, num_samples=samples))
+        for name, recipe in registry.recipes.items()
+    }
+    return replace(registry, recipes=recipes)
 
 
 def main() -> int:
@@ -49,13 +60,24 @@ def main() -> int:
         "--kv-cache-gb",
         type=float,
         default=4.0,
-        help="KV cache size pinned for both sides of the VRAM comparison",
+        help="KV cache pinned for both sides; 0 lets vLLM preallocate",
+    )
+    parser.add_argument(
+        "--suite", default="eval_suite.yaml", help="eval suite file inside the config directory"
+    )
+    parser.add_argument(
+        "--calibration-samples",
+        type=int,
+        default=None,
+        help="override every recipe's calibration sample count",
     )
     parser.add_argument("--work-dir", default=None, help="where to write intermediate checkpoints")
     parser.add_argument("--schema", default="results/scorecard.schema.json")
     args = parser.parse_args()
 
-    registry = load_registry(args.configs)
+    registry = load_registry(args.configs, suite_file=args.suite)
+    if args.calibration_samples is not None:
+        registry = with_calibration_samples(registry, args.calibration_samples)
     gpu = hardware.detect_gpu()
     print("Host:", hardware.describe(gpu, registry))
 
@@ -64,7 +86,7 @@ def main() -> int:
         num_prompts=args.bench_prompts,
         input_len=args.bench_input_len,
         output_len=args.bench_output_len,
-        kv_cache_gb=args.kv_cache_gb,
+        kv_cache_gb=args.kv_cache_gb or None,
     )
 
     def emit(card: dict) -> None:

@@ -16,6 +16,11 @@
       "description": "True only for an illustrative card. Real runs omit this or set it false."
     },
     "note": { "type": "string" },
+    "run": {
+      "type": "object",
+      "description": "Provenance: commit, model id, calibration and benchmark profile.",
+      "additionalProperties": true
+    },
     "stack": {
       "type": "object",
       "description": "Resolved versions of the stack that produced this card.",
