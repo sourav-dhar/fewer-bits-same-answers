@@ -88,6 +88,11 @@ def test_scorecard_reports_what_the_fake_hardware_did(gate):
     assert card["host"]["compute_capability"] == "12.0"
 
 
+def test_each_stage_releases_device_memory_before_the_next(gate):
+    proc, _ = gate("fp8_w8a8", {"fp8_w8a8": SHIPS})
+    assert "device memory not released" not in proc.stdout
+
+
 def test_a_crashing_candidate_does_not_lose_the_others(gate):
     proc, cards = gate(
         "int4_gptq_w4a16,fp8_w8a8", {"int4_gptq_w4a16": {"crash": True}, "fp8_w8a8": SHIPS}

@@ -21,4 +21,5 @@ def profile(checkpoint: str) -> dict:
 
 
 def set_vram(mib: int) -> None:
-    Path(os.environ["QGATE_FAKE_VRAM_FILE"]).write_text(str(mib))
+    # Record the owner: like a real device, the memory is free once that process is gone.
+    Path(os.environ["QGATE_FAKE_VRAM_FILE"]).write_text(f"{os.getpid()} {mib}")
