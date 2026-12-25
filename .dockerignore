@@ -1,0 +1,8 @@
+.git
+.env
+*.env
+results/*
+!results/scorecard.schema.json
+!results/example_scorecard.json
+docs/figures/.fonts
+docs/figures/.icons

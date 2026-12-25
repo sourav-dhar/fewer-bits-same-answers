@@ -68,5 +68,6 @@ branch = true
 patch = ["subprocess", "_exit"]
 
 [tool.ruff.lint.per-file-ignores]
-# Inline HTML template lines are clearer unwrapped.
+# Inline HTML and SVG template lines are clearer unwrapped.
 "src/qgate/report.py" = ["E501"]
+"docs/figures/*.py" = ["E501"]
