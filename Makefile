@@ -19,7 +19,7 @@ help:
 	@echo "  make gate-nvfp4     The NVFP4 candidate (needs a Blackwell GPU)."
 	@echo "  make harness        Measure one checkpoint's throughput/VRAM/cost (needs a GPU)."
 	@echo "  make report         Re-render the shipped example scorecard to Markdown."
-	@echo "  make lint           Byte-compile every source file."
+	@echo "  make lint           Ruff lint and format check."
 	@echo "  make clean          Remove caches and generated results."
 
 .PHONY: install
@@ -58,7 +58,8 @@ report:
 
 .PHONY: lint
 lint:
-	$(PYTHON) -m compileall -q src scripts harness tests
+	ruff check .
+	ruff format --check .
 
 .PHONY: clean
 clean:

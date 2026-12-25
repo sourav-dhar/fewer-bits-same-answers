@@ -64,8 +64,7 @@ def _build_modifier(recipe: RecipeSpec):
         return QuantizationModifier(**common)
 
     raise ValueError(
-        f"unknown recipe method {recipe.method!r}; "
-        f"expected one of quantization, gptq, awq"
+        f"unknown recipe method {recipe.method!r}; expected one of quantization, gptq, awq"
     )
 
 
@@ -85,11 +84,7 @@ def _load_calibration(recipe: RecipeSpec, tokenizer):
     ds = ds.shuffle(seed=42).select(range(min(n, len(ds))))
 
     def to_text(example):
-        return {
-            "text": tokenizer.apply_chat_template(
-                example["messages"], tokenize=False
-            )
-        }
+        return {"text": tokenizer.apply_chat_template(example["messages"], tokenize=False)}
 
     def tokenize(example):
         return tokenizer(

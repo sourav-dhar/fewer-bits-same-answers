@@ -93,11 +93,7 @@ def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
         )
 
     def eff_row(baseline: float | None, quant: float | None, ratio_hi_is_good: bool):
-        ratio = (
-            _ratio(quant, baseline)
-            if ratio_hi_is_good
-            else _ratio(baseline, quant)
-        )
+        ratio = _ratio(quant, baseline) if ratio_hi_is_good else _ratio(baseline, quant)
         b_kind = eff_kind if baseline is not None else NOT_MEASURED
         q_kind = eff_kind if quant is not None else NOT_MEASURED
         return {
@@ -117,16 +113,12 @@ def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
         "accuracy": {
             "tasks": tasks_block,
             "average_drop": (
-                round(inp.gate.average_drop, 4)
-                if inp.gate.average_drop is not None
-                else None
+                round(inp.gate.average_drop, 4) if inp.gate.average_drop is not None else None
             ),
         },
         "efficiency": {
             # throughput: quant / baseline (higher is better)
-            "throughput_tok_s": eff_row(
-                inp.baseline_tok_s, inp.quant_tok_s, ratio_hi_is_good=True
-            ),
+            "throughput_tok_s": eff_row(inp.baseline_tok_s, inp.quant_tok_s, ratio_hi_is_good=True),
             # peak VRAM: baseline / quant (higher means the quant uses less)
             "peak_vram_gb": eff_row(
                 inp.baseline_vram_gb, inp.quant_vram_gb, ratio_hi_is_good=False
@@ -230,8 +222,9 @@ def to_markdown(scorecard: dict[str, Any]) -> str:
     lines.append("")
     lines.append(f"**Verdict: {v['decision']}** ({v['binding_constraint']})")
     lines.append("")
-    lines.append(f"Eval suite: {scorecard['eval_suite']['name']} "
-                 f"(limit {scorecard['eval_suite']['limit']})")
+    lines.append(
+        f"Eval suite: {scorecard['eval_suite']['name']} (limit {scorecard['eval_suite']['limit']})"
+    )
     if scorecard.get("host"):
         lines.append(f"Host: {scorecard['host'].get('detected', 'unknown')}")
     lines.append("")
@@ -280,8 +273,7 @@ def to_markdown(scorecard: dict[str, Any]) -> str:
         lines.append("")
         for r in scorecard["references"]:
             lines.append(
-                f"- {r['label']}: {r['value']['value']} {r['unit']} "
-                f"[reference] ({r['source']})"
+                f"- {r['label']}: {r['value']['value']} {r['unit']} [reference] ({r['source']})"
             )
         lines.append("")
 
@@ -315,20 +307,20 @@ def to_html_card(scorecard: dict[str, Any]) -> str:
 
     return f"""<div style="font-family:system-ui,sans-serif;max-width:640px;border:1px solid #ddd;border-radius:12px;padding:20px;">
   <div style="font:600 12px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#888;">Scorecard</div>
-  <h2 style="margin:6px 0 2px;">{scorecard['candidate']} on {scorecard['model']}</h2>
-  <div style="display:inline-block;background:{color};color:#fff;border-radius:999px;padding:3px 12px;font-weight:600;">{v['decision']}</div>
-  <p style="color:#555;">{v['binding_constraint']}</p>
+  <h2 style="margin:6px 0 2px;">{scorecard["candidate"]} on {scorecard["model"]}</h2>
+  <div style="display:inline-block;background:{color};color:#fff;border-radius:999px;padding:3px 12px;font-weight:600;">{v["decision"]}</div>
+  <p style="color:#555;">{v["binding_constraint"]}</p>
   <h3 style="margin-bottom:4px;">Accuracy (points)</h3>
   <table style="border-collapse:collapse;width:100%;font-size:14px;">
     <tr style="text-align:left;color:#666;"><th>Task</th><th>Class</th><th>Baseline</th><th>Quant</th><th>Drop</th></tr>
-    {''.join(rows)}
+    {"".join(rows)}
   </table>
   <h3 style="margin-bottom:4px;">Efficiency</h3>
   <table style="border-collapse:collapse;width:100%;font-size:14px;">
     <tr style="text-align:left;color:#666;"><th>Metric</th><th>Baseline</th><th>Quant</th><th>Ratio</th></tr>
-    {eff_tr('throughput (tok/s)', eff['throughput_tok_s'])}
-    {eff_tr('peak VRAM (GB)', eff['peak_vram_gb'])}
-    {eff_tr('cost ($/1M tok)', eff['cost_per_1m_tokens_usd'], 4)}
+    {eff_tr("throughput (tok/s)", eff["throughput_tok_s"])}
+    {eff_tr("peak VRAM (GB)", eff["peak_vram_gb"])}
+    {eff_tr("cost ($/1M tok)", eff["cost_per_1m_tokens_usd"], 4)}
   </table>
   <p style="color:#888;font-size:12px;">Cells marked "run the harness" are not yet measured. Reference numbers are published precedents, not this run.</p>
 </div>"""

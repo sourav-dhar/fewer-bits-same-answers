@@ -16,7 +16,6 @@ from dataclasses import dataclass
 
 from .registry import HostSpec, Registry
 
-
 # Minimum compute capability for each format, as (major, minor) tuples.
 FP8_MIN_CC = (8, 9)
 NVFP4_MIN_CC = (10, 0)
@@ -102,8 +101,10 @@ def describe(gpu: GpuInfo | None, registry: Registry) -> str:
     if gpu is None:
         return "no CUDA GPU detected (config and gate logic still run; no measurements)"
     host = match_host(gpu, registry)
-    hbm = f"{host.hbm_gb:.0f} GB {host.raw.get('hbm_type', '')}".strip() if host else (
-        f"{gpu.total_memory_gb:.0f} GB"
+    hbm = (
+        f"{host.hbm_gb:.0f} GB {host.raw.get('hbm_type', '')}".strip()
+        if host
+        else (f"{gpu.total_memory_gb:.0f} GB")
     )
     formats = []
     if gpu.supports_fp8:
@@ -111,7 +112,4 @@ def describe(gpu: GpuInfo | None, registry: Registry) -> str:
     if gpu.supports_nvfp4:
         formats.append("NVFP4")
     fmt = ", ".join(formats) if formats else "no low-precision Tensor Core formats"
-    return (
-        f"{gpu.name} (cc {gpu.cc_str}, {hbm}, x{gpu.device_count}); "
-        f"supports: {fmt}"
-    )
+    return f"{gpu.name} (cc {gpu.cc_str}, {hbm}, x{gpu.device_count}); supports: {fmt}"

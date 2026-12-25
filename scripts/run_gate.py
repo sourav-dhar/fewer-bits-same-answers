@@ -34,20 +34,23 @@ from qgate.report import to_markdown, validate_scorecard, write_scorecard  # noq
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the full quantization gate.")
     parser.add_argument("--model", required=True, help="model key from configs/models.yaml")
-    parser.add_argument("--recipes", required=True,
-                        help="comma-separated recipe names")
+    parser.add_argument("--recipes", required=True, help="comma-separated recipe names")
     parser.add_argument("--configs", default="configs", help="config directory")
     parser.add_argument("--results", default="results", help="output directory")
-    parser.add_argument("--limit", type=int, default=None,
-                        help="cap documents per eval task for a fast gate")
-    parser.add_argument("--dollars-per-hour", type=float, default=None,
-                        help="GPU hourly rate for the cost figure; overrides hosts.yaml")
+    parser.add_argument(
+        "--limit", type=int, default=None, help="cap documents per eval task for a fast gate"
+    )
+    parser.add_argument(
+        "--dollars-per-hour",
+        type=float,
+        default=None,
+        help="GPU hourly rate for the cost figure; overrides hosts.yaml",
+    )
     parser.add_argument("--tp", type=int, default=1, help="tensor parallel size")
     parser.add_argument("--bench-prompts", type=int, default=64)
     parser.add_argument("--bench-input-len", type=int, default=512)
     parser.add_argument("--bench-output-len", type=int, default=256)
-    parser.add_argument("--work-dir", default=None,
-                        help="where to write intermediate checkpoints")
+    parser.add_argument("--work-dir", default=None, help="where to write intermediate checkpoints")
     parser.add_argument("--schema", default="results/scorecard.schema.json")
     args = parser.parse_args()
 

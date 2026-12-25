@@ -18,16 +18,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from qgate.registry import load_registry  # noqa: E402
 from qgate.evaluate import evaluate_checkpoint  # noqa: E402
+from qgate.registry import load_registry  # noqa: E402
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate one checkpoint on the suite.")
     parser.add_argument("--checkpoint", required=True, help="HF id or local checkpoint path")
     parser.add_argument("--configs", default="configs", help="config directory")
-    parser.add_argument("--limit", type=int, default=None,
-                        help="cap documents per task; overrides per-task limits")
+    parser.add_argument(
+        "--limit", type=int, default=None, help="cap documents per task; overrides per-task limits"
+    )
     parser.add_argument("--tp", type=int, default=1, help="tensor parallel size")
     parser.add_argument("--max-model-len", type=int, default=4096)
     parser.add_argument("--out", default=None, help="optional path to write scores JSON")
@@ -47,8 +48,10 @@ def main() -> int:
     for task in registry.suite.tasks:
         if task.id not in scores.scores:
             continue
-        print(f"{task.id:<28} {scores.scores[task.id]:>12.2f} "
-              f"{scores.n_docs.get(task.id, 0):>8}  {scores.metrics.get(task.id, '')}")
+        print(
+            f"{task.id:<28} {scores.scores[task.id]:>12.2f} "
+            f"{scores.n_docs.get(task.id, 0):>8}  {scores.metrics.get(task.id, '')}"
+        )
 
     if args.out:
         payload = {
