@@ -32,6 +32,7 @@ from .isolate import StageError, run_isolated
 from .quantize import quantize_model
 from .registry import ModelSpec, RecipeSpec, Registry
 from .report import CandidateInputs, build_scorecard
+from .stats import compare
 from .versions import resolved_stack
 
 
@@ -256,6 +257,7 @@ def run_candidate(
     # Accuracy deltas and the per-task accuracy block for the report.
     accuracy: dict[str, tuple[float, float, str]] = {}
     deltas: list[TaskDelta] = []
+    paired: dict[str, dict] = {}
     for task in registry.suite.tasks:
         if task.id not in baseline.scores.scores or task.id not in quant_scores.scores:
             continue
@@ -264,6 +266,11 @@ def run_candidate(
         metric_key = quant_scores.metrics.get(task.id, task.metric)
         accuracy[task.id] = (b, q, metric_key)
         deltas.append(TaskDelta(task_id=task.id, baseline=b, quant=q))
+        comparison = compare(
+            baseline.scores.outcomes.get(task.id, {}), quant_scores.outcomes.get(task.id, {})
+        )
+        if comparison is not None:
+            paired[task.id] = comparison.as_dict()
 
     # Benchmark the quantized checkpoint.
     quant_tok_s: float | None = None
@@ -303,6 +310,7 @@ def run_candidate(
         eval_limit=limit_override,
         gate=gate_result,
         accuracy=accuracy,
+        paired=paired,
         n_docs=quant_scores.n_docs,
         baseline_tok_s=baseline.tok_s,
         quant_tok_s=quant_tok_s,

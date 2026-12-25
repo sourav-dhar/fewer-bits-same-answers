@@ -66,6 +66,8 @@ class CandidateInputs:
     supported: bool = True
     stack: dict[str, str] | None = None
     host: dict[str, Any] | None = None
+    # task id -> paired comparison (see qgate.stats.Paired)
+    paired: dict[str, dict[str, Any]] | None = None
     # task id -> documents actually scored
     n_docs: dict[str, int] | None = None
 
@@ -101,6 +103,8 @@ def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
                 else None
             ),
         }
+        if inp.paired and task.id in inp.paired:
+            entry["paired"] = inp.paired[task.id]
         if inp.n_docs and task.id in inp.n_docs:
             entry["n_docs"] = inp.n_docs[task.id]
         tasks_block.append(entry)
@@ -245,13 +249,17 @@ def to_markdown(scorecard: dict[str, Any]) -> str:
     # Accuracy table.
     lines.append("### Accuracy (percentage points)")
     lines.append("")
-    lines.append("| Task | Class | Baseline | Quant | Drop |")
-    lines.append("|---|---|---|---|---|")
+    lines.append("| Task | Class | Baseline | Quant | Drop | 95% interval | Answers changed |")
+    lines.append("|---|---|---|---|---|---|---|")
     for t in scorecard["accuracy"]["tasks"]:
         drop = "" if t["delta"] is None else f"{t['delta']:.2f}"
+        p = t.get("paired")
+        interval = f"{p['ci_low']:.2f} to {p['ci_high']:.2f}" if p else ""
+        flipped = f"{p['flip_rate']:.1f}% of {p['n']}" if p else ""
         lines.append(
             f"| {t['task']} | {t['class']} | "
-            f"{_fmt(t['baseline']['value'])} | {_fmt(t['quant']['value'])} | {drop} |"
+            f"{_fmt(t['baseline']['value'])} | {_fmt(t['quant']['value'])} | {drop} | "
+            f"{interval} | {flipped} |"
         )
     avg = scorecard["accuracy"]["average_drop"]
     lines.append(f"\nAverage drop: {'' if avg is None else f'{avg:.2f} pt'}")

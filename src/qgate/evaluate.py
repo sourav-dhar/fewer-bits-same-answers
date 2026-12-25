@@ -31,6 +31,8 @@ class EvalScores:
     # task id -> number of documents evaluated
     n_docs: dict[str, int] = field(default_factory=dict)
     harness_version: str = ""
+    # task id -> per-question outcomes, for the paired comparison
+    outcomes: dict[str, dict[str, tuple[float, str]]] = field(default_factory=dict)
 
 
 def _pick_metric(task_result: dict, metric_spec: str) -> tuple[str, float]:
@@ -66,12 +68,48 @@ def per_subtask_limit(limit: int | None, subtasks: int) -> int | None:
     return max(1, -(-limit // max(1, subtasks)))
 
 
+def leaf_tasks(result: dict, task_id: str) -> list[str]:
+    """The tasks that actually hold documents: the task itself, or a group's members."""
+
+    members = result.get("group_subtasks", {}).get(task_id)
+    if not members:
+        return [task_id]
+    return [leaf for member in members for leaf in leaf_tasks(result, member)]
+
+
 def _doc_count(result: dict, task_id: str) -> int:
     """Documents actually scored for a task, summing subtasks for a group."""
 
     counts = result.get("n-samples", {})
-    names = [task_id] if task_id in counts else result.get("group_subtasks", {}).get(task_id, [])
-    return sum(int(counts.get(n, {}).get("effective", 0)) for n in names)
+    return sum(int(counts.get(n, {}).get("effective", 0)) for n in leaf_tasks(result, task_id))
+
+
+def _answer(sample: dict, metric: str) -> str:
+    """The answer a model gave: the generated text, or the index of the chosen option."""
+
+    responses = sample["filtered_resps"]
+    if not isinstance(responses[0], (tuple, list)):
+        return str(responses[0]).strip()
+    scores = [float(r[0]) for r in responses]
+    if metric.startswith("acc_norm"):
+        lengths = [max(1, len(args[1].strip())) for args in sample["arguments"]]
+        scores = [s / n for s, n in zip(scores, lengths, strict=True)]
+    return str(max(range(len(scores)), key=scores.__getitem__))
+
+
+def outcomes_from_result(result: dict, task_id: str, metric: str) -> dict[str, tuple[float, str]]:
+    """Per-question ``(score, answer)`` for one task, keyed by ``leaf/doc_id``."""
+
+    bare, _, wanted = metric.partition(",")
+    out: dict[str, tuple[float, str]] = {}
+    for leaf in leaf_tasks(result, task_id):
+        for sample in result.get("samples", {}).get(leaf, []):
+            # Tasks with several answer filters log one record per filter.
+            if wanted and wanted != "none" and sample.get("filter") != wanted:
+                continue
+            if bare in sample:
+                out[f"{leaf}/{sample['doc_id']}"] = (float(sample[bare]), _answer(sample, bare))
+    return out
 
 
 def evaluate_checkpoint(
@@ -129,6 +167,7 @@ def evaluate_checkpoint(
             limit=limit,
             batch_size=batch_size,
             bootstrap_iters=0,
+            log_samples=True,
         )
         results = result.get("results", {})
         for t in group:
@@ -139,5 +178,6 @@ def evaluate_checkpoint(
             out.scores[t.id] = value * 100.0
             out.metrics[t.id] = metric_key
             out.n_docs[t.id] = _doc_count(result, t.id)
+            out.outcomes[t.id] = outcomes_from_result(result, t.id, metric_key)
 
     return out
