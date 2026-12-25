@@ -30,6 +30,7 @@ tasks:
     num_fewshot: 5
     class: general
     limit: 1000
+    subtasks: 57
     note: 57-subject knowledge. General task; wider drop tolerance.
 
   - id: leaderboard_mmlu_pro

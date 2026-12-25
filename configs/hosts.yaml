@@ -11,6 +11,7 @@
 hosts:
   h100-sxm:
     label: NVIDIA H100 SXM (Hopper)
+    gpu_name_match: H100
     compute_capability: "9.0"
     fp8: true
     fp4: false
@@ -25,6 +26,7 @@ hosts:
 
   b200:
     label: NVIDIA B200 (Blackwell), per GPU
+    gpu_name_match: B200
     compute_capability: "10.0"
     fp8: true
     fp4: true

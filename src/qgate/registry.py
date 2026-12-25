@@ -103,6 +103,8 @@ class EvalTask:
     task_class: str  # "reasoning" | "general"
     limit: int | None
     note: str = ""
+    # Number of subtasks when the lm-eval task is a group; the limit is split across them.
+    subtasks: int = 1
 
     @property
     def is_reasoning(self) -> bool:
@@ -281,6 +283,7 @@ def _load_suite(path: Path) -> EvalSuite:
             task_class=t.get("class", "general"),
             limit=t.get("limit"),
             note=str(t.get("note", "")).strip(),
+            subtasks=int(t.get("subtasks", 1)),
         )
         for t in tasks_raw
     )

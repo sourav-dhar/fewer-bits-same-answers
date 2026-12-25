@@ -17,6 +17,7 @@ job at a time, so we do not pretend to fan candidates out in parallel on a singl
 from __future__ import annotations
 
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -25,7 +26,8 @@ from . import benchmark as bench
 from . import hardware
 from .cost import dollars_per_million_tokens
 from .evaluate import EvalScores, evaluate_checkpoint
-from .gate import TaskDelta, evaluate_gate
+from .gate import BLOCK, GateResult, TaskDelta, evaluate_gate
+from .isolate import StageError, run_isolated
 from .quantize import quantize_model
 from .registry import ModelSpec, RecipeSpec, Registry
 from .report import CandidateInputs, build_scorecard
@@ -73,6 +75,84 @@ def _host_block(gpu: hardware.GpuInfo | None) -> dict[str, Any]:
     }
 
 
+def _try_benchmark(
+    checkpoint: str,
+    profile: bench.BenchmarkProfile | None,
+    tensor_parallel_size: int,
+) -> tuple[bench.BenchmarkResult | None, str | None]:
+    """Benchmark a checkpoint, returning the failure instead of raising it.
+
+    A crashed benchmark must not throw away an evaluation that already succeeded. The
+    missing efficiency figures still block the candidate.
+    """
+
+    try:
+        result = run_isolated(
+            bench.run_benchmark,
+            checkpoint,
+            profile=profile,
+            tensor_parallel_size=tensor_parallel_size,
+        )
+    except StageError as error:
+        print(error)
+        return None, _reason(error)
+    return result, None
+
+
+def _reason(error: StageError) -> str:
+    lines = str(error).strip().splitlines()
+    return f"{lines[0].rstrip(':')}: {lines[-1]}" if len(lines) > 1 else lines[0]
+
+
+def _vram(result: bench.BenchmarkResult) -> float | None:
+    """Device memory, only when the device reported it.
+
+    The torch fallback misses vLLM's KV cache and worker allocations, so it is not a
+    measurement of peak VRAM.
+    """
+
+    return result.peak_vram_gb if result.vram_source == "nvidia-smi" else None
+
+
+def _supported(recipe: RecipeSpec, gpu: hardware.GpuInfo | None) -> bool:
+    return hardware.recipe_supported(
+        recipe.requires_blackwell, gpu, requires_fp8=recipe.scheme.startswith("FP8")
+    )
+
+
+def _failed_card(
+    model: ModelSpec,
+    recipe: RecipeSpec,
+    registry: Registry,
+    gpu: hardware.GpuInfo | None,
+    limit_override: int | None,
+    error: StageError,
+) -> dict[str, Any]:
+    """A BLOCK card for a candidate that could not be run: nothing ships unmeasured."""
+
+    reason = _reason(error)
+    gate = GateResult(
+        verdict=BLOCK,
+        binding_constraint=reason,
+        accuracy_pass=False,
+        throughput_pass=False,
+        vram_pass=False,
+        failures=[reason],
+    )
+    return build_scorecard(
+        CandidateInputs(
+            candidate=recipe.name,
+            model=model.key,
+            suite=registry.suite,
+            eval_limit=limit_override,
+            gate=gate,
+            accuracy={},
+            stack=resolved_stack(),
+            host=_host_block(gpu),
+        )
+    )
+
+
 def measure_baseline(
     model: ModelSpec,
     registry: Registry,
@@ -84,7 +164,8 @@ def measure_baseline(
 ) -> BaselineMeasurements:
     """Evaluate and benchmark the full-precision baseline once."""
 
-    scores = evaluate_checkpoint(
+    scores = run_isolated(
+        evaluate_checkpoint,
         model.hf_id,
         registry.suite,
         limit_override=limit_override,
@@ -94,16 +175,13 @@ def measure_baseline(
     vram: float | None = None
     cost: float | None = None
     if gpu is not None:
-        result = bench.run_benchmark(
-            model.hf_id,
-            profile=profile,
-            tensor_parallel_size=tensor_parallel_size,
-        )
-        tok_s = result.tokens_per_second
-        vram = result.peak_vram_gb
-        rate = _host_rate(registry, gpu, dollars_per_hour)
-        if rate is not None and tok_s:
-            cost = dollars_per_million_tokens(rate, tok_s)
+        result, _ = _try_benchmark(model.hf_id, profile, tensor_parallel_size)
+        if result is not None:
+            tok_s = result.tokens_per_second
+            vram = _vram(result)
+            rate = _host_rate(registry, gpu, dollars_per_hour)
+            if rate is not None and tok_s:
+                cost = dollars_per_million_tokens(rate, tok_s)
     return BaselineMeasurements(scores=scores, tok_s=tok_s, vram_gb=vram, cost=cost)
 
 
@@ -123,7 +201,7 @@ def run_candidate(
 
     stack = resolved_stack()
     host_block = _host_block(gpu)
-    supported = hardware.recipe_supported(recipe.requires_blackwell, gpu)
+    supported = _supported(recipe, gpu)
 
     # Unsupported: report without a run. No quantize, no measurement, no false failure.
     if not supported:
@@ -151,9 +229,10 @@ def run_candidate(
     # Supported: quantize, evaluate, benchmark, cost, gate.
     tmp = work_dir or tempfile.mkdtemp(prefix=f"qgate-{recipe.name}-")
     ckpt_dir = Path(tmp) / f"{model.key}-{recipe.name}"
-    quantize_model(model.hf_id, recipe, ckpt_dir)
+    run_isolated(quantize_model, model.hf_id, recipe, ckpt_dir)
 
-    quant_scores = evaluate_checkpoint(
+    quant_scores = run_isolated(
+        evaluate_checkpoint,
         str(ckpt_dir),
         registry.suite,
         limit_override=limit_override,
@@ -178,21 +257,19 @@ def run_candidate(
     quant_cost: float | None = None
     throughput_ratio: float | None = None
     vram_ratio: float | None = None
+    bench_error: str | None = None
     if gpu is not None:
-        result = bench.run_benchmark(
-            str(ckpt_dir),
-            profile=profile,
-            tensor_parallel_size=tensor_parallel_size,
-        )
-        quant_tok_s = result.tokens_per_second
-        quant_vram = result.peak_vram_gb
-        if baseline.tok_s:
-            throughput_ratio = quant_tok_s / baseline.tok_s
-        if quant_vram:
-            vram_ratio = (baseline.vram_gb / quant_vram) if baseline.vram_gb else None
-        rate = _host_rate(registry, gpu, dollars_per_hour)
-        if rate is not None and quant_tok_s:
-            quant_cost = dollars_per_million_tokens(rate, quant_tok_s)
+        result, bench_error = _try_benchmark(str(ckpt_dir), profile, tensor_parallel_size)
+        if result is not None:
+            quant_tok_s = result.tokens_per_second
+            quant_vram = _vram(result)
+            if baseline.tok_s:
+                throughput_ratio = quant_tok_s / baseline.tok_s
+            if quant_vram:
+                vram_ratio = (baseline.vram_gb / quant_vram) if baseline.vram_gb else None
+            rate = _host_rate(registry, gpu, dollars_per_hour)
+            if rate is not None and quant_tok_s:
+                quant_cost = dollars_per_million_tokens(rate, quant_tok_s)
 
     gate_result = evaluate_gate(
         deltas=deltas,
@@ -202,6 +279,8 @@ def run_candidate(
         policy=registry.gate,
         supported=True,
     )
+    if bench_error:
+        gate_result.failures.append(bench_error)
 
     inp = CandidateInputs(
         candidate=recipe.name,
@@ -210,6 +289,7 @@ def run_candidate(
         eval_limit=limit_override,
         gate=gate_result,
         accuracy=accuracy,
+        n_docs=quant_scores.n_docs,
         baseline_tok_s=baseline.tok_s,
         quant_tok_s=quant_tok_s,
         baseline_vram_gb=baseline.vram_gb,
@@ -232,30 +312,37 @@ def run_gate(
     work_dir: str | Path | None = None,
     profile: bench.BenchmarkProfile | None = None,
     tensor_parallel_size: int = 1,
+    on_scorecard: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Run the full gate for one model across a list of recipes.
 
-    Returns one scorecard dict per recipe, in the order given.
+    Returns one scorecard dict per recipe, in the order given. ``on_scorecard`` is called
+    as each one is ready, so a later crash cannot lose earlier results. A candidate whose
+    stage fails gets a BLOCK card naming the failure.
     """
 
     model = registry.model(model_key)
     recipes = [registry.recipe(name) for name in recipe_names]
     gpu = hardware.detect_gpu()
 
-    baseline = measure_baseline(
-        model,
-        registry,
-        limit_override,
-        gpu,
-        dollars_per_hour,
-        profile=profile,
-        tensor_parallel_size=tensor_parallel_size,
-    )
+    # With nothing runnable on this host there is no reason to load the baseline.
+    if any(_supported(r, gpu) for r in recipes):
+        baseline = measure_baseline(
+            model,
+            registry,
+            limit_override,
+            gpu,
+            dollars_per_hour,
+            profile=profile,
+            tensor_parallel_size=tensor_parallel_size,
+        )
+    else:
+        baseline = BaselineMeasurements(scores=EvalScores(), tok_s=None, vram_gb=None, cost=None)
 
     scorecards: list[dict[str, Any]] = []
     for recipe in recipes:
-        scorecards.append(
-            run_candidate(
+        try:
+            card = run_candidate(
                 model,
                 recipe,
                 registry,
@@ -267,5 +354,10 @@ def run_gate(
                 profile=profile,
                 tensor_parallel_size=tensor_parallel_size,
             )
-        )
+        except StageError as error:
+            print(error)
+            card = _failed_card(model, recipe, registry, gpu, limit_override, error)
+        scorecards.append(card)
+        if on_scorecard is not None:
+            on_scorecard(card)
     return scorecards

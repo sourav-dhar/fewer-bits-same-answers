@@ -27,6 +27,9 @@ class BenchmarkProfile:
     output_len: int = 256
     warmup_prompts: int = 8
     seed: int = 0
+    # The KV cache is pinned to the same size for baseline and candidate, so the
+    # difference in device memory comes from the model, not from vLLM's preallocation.
+    kv_cache_gb: float = 4.0
 
     def total_output_tokens(self) -> int:
         return self.num_prompts * self.output_len
@@ -45,12 +48,12 @@ class BenchmarkResult:
     engine: str = "vllm"
 
 
-def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[str]:
-    """Build fixed-length prompts with a deterministic vocabulary walk.
+def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[dict]:
+    """Build prompts of exactly ``input_len`` tokens from a seeded walk of the vocabulary.
 
-    We decode a fixed run of token ids to text so every prompt has close to
-    ``input_len`` tokens, independent of the model's natural language. This keeps the
-    measured throughput about the engine, not about a particular prompt.
+    Token ids are passed to the engine directly. Decoding them to text and letting the
+    engine tokenize again changes the length (about 540 tokens for a requested 512), which
+    pushes requests over ``max_model_len`` and silently cuts their output short.
     """
 
     import random
@@ -59,11 +62,34 @@ def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[str]:
     vocab_size = getattr(tokenizer, "vocab_size", 32000)
     # Avoid special-token ids at the very bottom of the vocabulary.
     low = min(1000, vocab_size // 4)
-    prompts: list[str] = []
-    for _ in range(profile.num_prompts):
-        ids = [rng.randrange(low, vocab_size) for _ in range(profile.input_len)]
-        prompts.append(tokenizer.decode(ids))
-    return prompts
+    return [
+        {"prompt_token_ids": [rng.randrange(low, vocab_size) for _ in range(profile.input_len)]}
+        for _ in range(profile.num_prompts)
+    ]
+
+
+def engine_kwargs(
+    checkpoint: str,
+    profile: BenchmarkProfile,
+    tensor_parallel_size: int,
+    gpu_memory_utilization: float,
+    max_model_len: int,
+    quantization: str | None = None,
+) -> dict:
+    """Build the vLLM engine arguments for one benchmark run."""
+
+    return dict(
+        model=checkpoint,
+        tensor_parallel_size=tensor_parallel_size,
+        # Ignored by vLLM once kv_cache_memory_bytes is set.
+        gpu_memory_utilization=gpu_memory_utilization,
+        kv_cache_memory_bytes=int(profile.kv_cache_gb * 1024**3),
+        # Warm-up prompts are reused in the timed run; a cache hit would inflate tok/s.
+        enable_prefix_caching=False,
+        max_model_len=max_model_len,
+        quantization=quantization,
+        seed=profile.seed,
+    )
 
 
 def run_benchmark(
@@ -101,12 +127,14 @@ def run_benchmark(
         max_model_len = profile.input_len + profile.output_len + 16
 
     llm = LLM(
-        model=checkpoint,
-        tensor_parallel_size=tensor_parallel_size,
-        gpu_memory_utilization=gpu_memory_utilization,
-        max_model_len=max_model_len,
-        quantization=quantization,
-        seed=profile.seed,
+        **engine_kwargs(
+            checkpoint,
+            profile,
+            tensor_parallel_size,
+            gpu_memory_utilization,
+            max_model_len,
+            quantization,
+        )
     )
     tokenizer = llm.get_tokenizer()
     prompts = _synthetic_prompts(profile, tokenizer)
@@ -128,6 +156,12 @@ def run_benchmark(
         wall = time.perf_counter() - start
 
     total_out = sum(len(o.outputs[0].token_ids) for o in outputs)
+    expected = len(prompts) * profile.output_len
+    if total_out != expected:
+        raise RuntimeError(
+            f"engine produced {total_out} tokens, expected {expected}: "
+            "the request profile was not honoured"
+        )
     tok_s = total_out / wall if wall > 0 else 0.0
     reading: VRAMReading = sampler.reading
 
