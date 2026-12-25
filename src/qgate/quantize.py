@@ -42,23 +42,23 @@ def _build_modifier(recipe: RecipeSpec):
 
     from llmcompressor.modifiers.quantization import GPTQModifier, QuantizationModifier
 
-    common = dict(
-        targets=list(recipe.targets),
-        scheme=recipe.scheme,
-        ignore=list(recipe.ignore),
-    )
+    common: dict = dict(targets=list(recipe.targets), ignore=list(recipe.ignore))
+    scheme = _scheme(recipe)
+    if isinstance(scheme, str):
+        common["scheme"] = scheme
+    else:
+        common = dict(config_groups={"group_0": scheme}, ignore=list(recipe.ignore))
 
     if recipe.method == "gptq":
-        kwargs = dict(common)
         if recipe.dampening_frac is not None:
-            kwargs["dampening_frac"] = recipe.dampening_frac
-        return GPTQModifier(**kwargs)
+            common["dampening_frac"] = recipe.dampening_frac
+        return GPTQModifier(**common)
 
     if recipe.method == "awq":
-        # AWQModifier lives in its own submodule.
-        from llmcompressor.modifiers.awq import AWQModifier
+        # AWQ only rescales channels; a quantization modifier must follow it.
+        from llmcompressor.modifiers.transform.awq import AWQModifier
 
-        return AWQModifier(**common)
+        return [AWQModifier(), QuantizationModifier(**common)]
 
     if recipe.method == "quantization":
         return QuantizationModifier(**common)
@@ -66,6 +66,24 @@ def _build_modifier(recipe: RecipeSpec):
     raise ValueError(
         f"unknown recipe method {recipe.method!r}; expected one of quantization, gptq, awq"
     )
+
+
+def _scheme(recipe: RecipeSpec):
+    """Return the preset name, or a preset scheme with the recipe's ``group_size``.
+
+    A string is returned when the recipe does not set ``group_size``.
+    """
+
+    if recipe.group_size is None:
+        return recipe.scheme
+
+    from compressed_tensors.quantization import preset_name_to_scheme
+
+    scheme = preset_name_to_scheme(recipe.scheme, list(recipe.targets))
+    scheme.weights.group_size = recipe.group_size
+    if scheme.input_activations is not None and scheme.input_activations.group_size is not None:
+        scheme.input_activations.group_size = recipe.group_size
+    return scheme
 
 
 def _load_calibration(recipe: RecipeSpec, tokenizer):
@@ -128,7 +146,7 @@ def quantize_model(
 
     model = AutoModelForCausalLM.from_pretrained(
         hf_id,
-        torch_dtype="auto",
+        dtype="auto",
         device_map=device_map,
     )
     tokenizer = AutoTokenizer.from_pretrained(hf_id)

@@ -54,6 +54,26 @@ def _pick_metric(task_result: dict, metric_spec: str) -> tuple[str, float]:
     raise KeyError(f"metric {metric_spec!r} not found; available: {sorted(task_result)}")
 
 
+def per_subtask_limit(limit: int | None, subtasks: int) -> int | None:
+    """Turn a whole-task document limit into the per-subtask limit lm-eval applies.
+
+    lm-eval applies ``limit`` to each subtask of a group, so MMLU's 57 subjects with a
+    limit of 1000 would score up to 57,000 documents.
+    """
+
+    if limit is None:
+        return None
+    return max(1, -(-limit // max(1, subtasks)))
+
+
+def _doc_count(result: dict, task_id: str) -> int:
+    """Documents actually scored for a task, summing subtasks for a group."""
+
+    counts = result.get("n-samples", {})
+    names = [task_id] if task_id in counts else result.get("group_subtasks", {}).get(task_id, [])
+    return sum(int(counts.get(n, {}).get("effective", 0)) for n in names)
+
+
 def evaluate_checkpoint(
     checkpoint: str,
     suite: EvalSuite,
@@ -99,7 +119,7 @@ def evaluate_checkpoint(
     groups: dict[tuple[int, int | None], list[EvalTask]] = defaultdict(list)
     for t in tasks:
         limit = limit_override if limit_override is not None else t.limit
-        groups[(t.num_fewshot, limit)].append(t)
+        groups[(t.num_fewshot, per_subtask_limit(limit, t.subtasks))].append(t)
 
     for (num_fewshot, limit), group in groups.items():
         result = lm_eval.simple_evaluate(
@@ -111,7 +131,6 @@ def evaluate_checkpoint(
             bootstrap_iters=0,
         )
         results = result.get("results", {})
-        counts = result.get("n-samples", {})
         for t in group:
             if t.id not in results:
                 raise KeyError(f"task {t.id!r} missing from lm-eval results")
@@ -119,7 +138,6 @@ def evaluate_checkpoint(
             # lm-eval reports accuracy in 0..1; the gate works in points.
             out.scores[t.id] = value * 100.0
             out.metrics[t.id] = metric_key
-            n = counts.get(t.id, {})
-            out.n_docs[t.id] = int(n.get("effective", n.get("original", limit or 0)))
+            out.n_docs[t.id] = _doc_count(result, t.id)
 
     return out

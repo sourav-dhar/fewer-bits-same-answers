@@ -64,33 +64,42 @@ def detect_gpu() -> GpuInfo | None:
     )
 
 
-def recipe_supported(requires_blackwell: bool, gpu: GpuInfo | None) -> bool:
+def recipe_supported(
+    requires_blackwell: bool, gpu: GpuInfo | None, requires_fp8: bool = False
+) -> bool:
     """Return whether a recipe can run on this GPU.
 
     A Blackwell-only recipe (NVFP4) is unsupported on a non-Blackwell GPU, and unsupported
-    when no GPU is detected. A non-Blackwell recipe is supported whenever a GPU is present.
+    when no GPU is detected. An FP8 recipe needs compute capability 8.9. Any other recipe
+    is supported whenever a GPU is present.
     """
 
     if gpu is None:
         return False
     if requires_blackwell:
         return gpu.supports_nvfp4
+    if requires_fp8:
+        return gpu.supports_fp8
     return True
 
 
 def match_host(gpu: GpuInfo, registry: Registry) -> HostSpec | None:
     """Best-effort match of the detected GPU to a row in ``configs/hosts.yaml``.
 
-    The match is on a case-insensitive substring of the host key against the GPU name
-    (for example "b200" in "NVIDIA B200"). Returns ``None`` if nothing matches, in which
-    case the report prints the detected name and leaves the datasheet row blank rather
-    than guessing.
+    A host matches when its ``gpu_name_match`` string appears in the GPU name, ignoring
+    case, spaces and hyphens (for example "H100" in "NVIDIA H100 80GB HBM3"). Hosts
+    without that field, such as the multi-GPU DGX aggregate, are never auto-matched.
+    Returns ``None`` if nothing matches, in which case the report prints the detected name
+    and leaves the datasheet row blank rather than guessing.
     """
 
-    name = gpu.name.lower().replace(" ", "").replace("-", "")
-    for key, host in registry.hosts.items():
-        token = key.lower().replace(" ", "").replace("-", "")
-        if token in name:
+    def squash(text: str) -> str:
+        return text.lower().replace(" ", "").replace("-", "")
+
+    name = squash(gpu.name)
+    for host in registry.hosts.values():
+        token = host.raw.get("gpu_name_match")
+        if token and squash(str(token)) in name:
             return host
     return None
 

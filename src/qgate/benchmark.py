@@ -27,6 +27,9 @@ class BenchmarkProfile:
     output_len: int = 256
     warmup_prompts: int = 8
     seed: int = 0
+    # The KV cache is pinned to the same size for baseline and candidate, so the
+    # difference in device memory comes from the model, not from vLLM's preallocation.
+    kv_cache_gb: float = 4.0
 
     def total_output_tokens(self) -> int:
         return self.num_prompts * self.output_len
@@ -66,6 +69,30 @@ def _synthetic_prompts(profile: BenchmarkProfile, tokenizer) -> list[str]:
     return prompts
 
 
+def engine_kwargs(
+    checkpoint: str,
+    profile: BenchmarkProfile,
+    tensor_parallel_size: int,
+    gpu_memory_utilization: float,
+    max_model_len: int,
+    quantization: str | None = None,
+) -> dict:
+    """Build the vLLM engine arguments for one benchmark run."""
+
+    return dict(
+        model=checkpoint,
+        tensor_parallel_size=tensor_parallel_size,
+        # Ignored by vLLM once kv_cache_memory_bytes is set.
+        gpu_memory_utilization=gpu_memory_utilization,
+        kv_cache_memory_bytes=int(profile.kv_cache_gb * 1024**3),
+        # Warm-up prompts are reused in the timed run; a cache hit would inflate tok/s.
+        enable_prefix_caching=False,
+        max_model_len=max_model_len,
+        quantization=quantization,
+        seed=profile.seed,
+    )
+
+
 def run_benchmark(
     checkpoint: str,
     profile: BenchmarkProfile | None = None,
@@ -101,12 +128,14 @@ def run_benchmark(
         max_model_len = profile.input_len + profile.output_len + 16
 
     llm = LLM(
-        model=checkpoint,
-        tensor_parallel_size=tensor_parallel_size,
-        gpu_memory_utilization=gpu_memory_utilization,
-        max_model_len=max_model_len,
-        quantization=quantization,
-        seed=profile.seed,
+        **engine_kwargs(
+            checkpoint,
+            profile,
+            tensor_parallel_size,
+            gpu_memory_utilization,
+            max_model_len,
+            quantization,
+        )
     )
     tokenizer = llm.get_tokenizer()
     prompts = _synthetic_prompts(profile, tokenizer)

@@ -26,19 +26,13 @@ dependencies = [
 # The GPU stack. Install on a CUDA host; the config, gate, cost, and report layers and
 # their tests do not need these.
 gpu = [
-  "torch>=2.6,<2.8",
-  "transformers>=4.51,<4.57",
-  "datasets>=3.3",
-  "llmcompressor>=0.5,<0.8",
-  "compressed-tensors>=0.9",
-  "vllm>=0.8,<0.12",
-  "lm-eval>=0.4.8,<0.5",
-]
-# NVFP4 on Blackwell also wants the NVIDIA toolchain. These wheels come from NVIDIA's
-# package index and are Blackwell / CUDA specific; install them only on a Blackwell host.
-blackwell = [
-  "nvidia-modelopt>=0.23",
-  # tensorrt-llm is installed from NVIDIA's index; see README for the exact command.
+  "torch==2.14.0",
+  "transformers>=5.18,<5.22",
+  "datasets>=4.8",
+  "llmcompressor==0.15.0",
+  "compressed-tensors==0.20.1",
+  "vllm==0.36.0",
+  "lm-eval==0.4.13",
 ]
 dev = [
   "pytest>=8.0",
@@ -47,7 +41,7 @@ dev = [
 ]
 
 [project.scripts]
-qgate-gate = "scripts.run_gate:main"
+qgate-gate = "qgate.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
