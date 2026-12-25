@@ -43,3 +43,7 @@ coverage.xml
 htmlcov/
 !results/measured/
 !results/measured/*
+
+# Figure build caches
+docs/figures/.fonts/
+docs/figures/.icons/

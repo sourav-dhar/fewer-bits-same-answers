@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test before releasing
+        run: |
+          python -m pip install -e ".[dev]" build
+          python -m pytest
+      - name: Check the tag matches the package version
+        run: |
+          version=$(python -c "import qgate; print(qgate.__version__)")
+          test "v$version" = "$GITHUB_REF_NAME"
+      - run: python -m build
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md
