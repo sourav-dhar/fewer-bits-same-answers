@@ -24,6 +24,7 @@ not BLOCK, so a student without a Blackwell GPU is not told that NVFP4 failed.
 from __future__ import annotations
 
 import math
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .registry import EvalSuite, GatePolicy
@@ -64,6 +65,18 @@ class GateResult:
         return self.verdict == SHIP
 
 
+def _score_problem(d: TaskDelta) -> str | None:
+    """Say why a score pair cannot be evidence, or return ``None`` if it can."""
+
+    if not (math.isfinite(d.baseline) and math.isfinite(d.quant)):
+        return "score is not a finite number"
+    if not (0.0 <= d.baseline <= 100.0 and 0.0 <= d.quant <= 100.0):
+        return "score is outside 0 to 100"
+    if d.baseline == 0.0:
+        return "baseline scored zero, so the eval is broken"
+    return None
+
+
 def _check_accuracy(
     deltas: list[TaskDelta],
     suite: EvalSuite,
@@ -79,15 +92,17 @@ def _check_accuracy(
         if t.id not in scored:
             failures.append(f"{t.id} ({t.task_class}) not evaluated")
 
+    # A repeated task would be counted twice in the average.
+    counts = Counter(d.task_id for d in deltas)
+    failures += [f"{task_id} scored more than once" for task_id, n in counts.items() if n > 1]
+
     usable: list[TaskDelta] = []
     for d in deltas:
-        if math.isfinite(d.baseline) and math.isfinite(d.quant):
+        problem = _score_problem(d)
+        if problem is None:
             usable.append(d)
         else:
-            failures.append(
-                f"{d.task_id} score is not a finite number "
-                f"(baseline {d.baseline} -> quant {d.quant})"
-            )
+            failures.append(f"{d.task_id} {problem} (baseline {d.baseline} -> quant {d.quant})")
 
     average_drop = sum(d.drop for d in usable) / len(usable) if usable else None
 

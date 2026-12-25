@@ -71,7 +71,9 @@ class CandidateInputs:
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
     if numerator is None or denominator is None or denominator == 0:
         return None
-    return numerator / denominator
+    ratio = numerator / denominator
+    values = (numerator, denominator, ratio)
+    return ratio if all(math.isfinite(v) for v in values) else None
 
 
 def build_scorecard(inp: CandidateInputs) -> dict[str, Any]:
